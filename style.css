@@ -114,3 +114,19 @@ details summary{min-height:56px;font-size:19px;font-weight:700;cursor:pointer;pa
 #bidangTukangWrap[hidden]{display:none}
 #bidangTukangWrap input{min-height:56px;border-radius:10px;border:0;padding:0 10px;font-size:18px}
 #tambahBidangHeader{min-height:56px}
+
+/* mode gelap + ukuran huruf besar (pilihan tersimpan) */
+body.tema-gelap{--bg:#0b1220;--kartu:#16233a;--teks:#f2f6fb;--redup:#c3d2e2;--utama:#071627;--garis:#41597a;--hijau:#5fd68a;--merah:#ff9a9a;--bayang:0 2px 10px rgba(0,0,0,.45)}
+body.tema-gelap input,body.tema-gelap select,body.tema-gelap textarea{background:#0f1c30;color:var(--teks)}
+body.tema-gelap .kartu-orang{background:#101e33}
+body.tema-gelap .tabbar{background:#101e33}
+body.tema-gelap button.sekunder,body.tema-gelap .chip{background:#29466e;color:#fff}
+body.tema-gelap .chip.aktif{background:var(--hijau);color:#06280f}
+body.tema-gelap .badge{background:#4a2c10;color:#ffd9ad;border-color:#f59e0b}
+body.tema-gelap .peringatan{color:#ffc46b}
+body.huruf-besar{font-size:20px}
+body.huruf-besar p,body.huruf-besar label,body.huruf-besar input,body.huruf-besar select,body.huruf-besar textarea,body.huruf-besar button,body.huruf-besar .besar,body.huruf-besar table{font-size:20px}
+body.huruf-besar h1{font-size:30px}body.huruf-besar h2{font-size:27px}body.huruf-besar h3{font-size:24px}
+body.huruf-sangat-besar{font-size:22px}
+body.huruf-sangat-besar p,body.huruf-sangat-besar label,body.huruf-sangat-besar input,body.huruf-sangat-besar select,body.huruf-sangat-besar textarea,body.huruf-sangat-besar button,body.huruf-sangat-besar .besar,body.huruf-sangat-besar table{font-size:22px}
+body.huruf-sangat-besar h1{font-size:33px}body.huruf-sangat-besar h2{font-size:30px}body.huruf-sangat-besar h3{font-size:26px}
