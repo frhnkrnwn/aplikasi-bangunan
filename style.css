@@ -29,7 +29,7 @@ figcaption{font-size:13px;color:var(--redup);margin-top:6px}
 
 .peringatan{color:#b45309;font-weight:600}
 
-/* UX mandor tua/awam: tulisan & tombol besar, kartu per orang, chip pecahan */
+/* UX orang awam dan orang tua: tulisan & tombol besar, kartu per orang, chip pecahan */
 .besar{font-size:17px;line-height:1.45}
 .tombol-besar{width:100%;min-height:60px;font-size:19px;margin:8px 0 14px}
 .kartu-orang{border:1px solid var(--garis);border-radius:14px;padding:14px;margin-bottom:12px;background:#fbfcfe}
@@ -62,7 +62,7 @@ details.lipat summary{min-height:56px;display:flex;align-items:center;font-size:
  #areaCetak table{font-size:13px}
 }
 
-/* Farhan 12:51: dashboard pintu masuk + CRUD jelas, mandor tua */
+/* Farhan 12:51: dashboard pintu masuk + CRUD jelas, orang awam dan orang tua */
 .menu-besar{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
 .menu-besar button{min-height:84px;display:flex;flex-direction:column;align-items:center;
  justify-content:center;gap:6px;font-size:30px;line-height:1.1;padding:12px 6px}
