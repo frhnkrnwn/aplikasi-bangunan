@@ -18,11 +18,19 @@
     <select id="pilihPeran" aria-label="Pilih peran">
       <option value="mandor">Mandor</option>
       <option value="kontraktor">Kontraktor</option>
-      <option value="tukang:plafon">Tukang Plafon</option>
-      <option value="tukang:listrik">Tukang Listrik</option>
+      <option value="tukang">Tukang</option>
       <option value="owner">Owner/Klien</option>
     </select>
   </label>
+  <div id="bidangTukangWrap" hidden>
+    <label class="peran">Bidang saya
+      <select id="pilihBidangTukang" aria-label="Pilih bidang tukang"></select>
+    </label>
+    <label class="peran">Bidang lain
+      <input id="bidangCustomHeader" placeholder="Ketik bidang sendiri">
+    </label>
+    <button id="tambahBidangHeader" type="button">➕ Tambah bidang</button>
+  </div>
 </header>
 <main id="app" tabindex="-1"></main>
 <nav class="tabbar" aria-label="Navigasi utama">
