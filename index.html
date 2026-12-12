@@ -1,6 +1,39 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Aplikasi Bangunan All-in-One</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#0f172a;color:#f8fafc;padding:24px;box-sizing:border-box}main{max-width:560px}h1{font-size:2rem;line-height:1.15}p{color:#cbd5e1;line-height:1.6}.tag{display:inline-block;background:#f97316;color:#111827;font-weight:700;padding:4px 10px;border-radius:999px;font-size:.85rem}</style></head>
-<body><main><span class="tag">MODE HARD — LAGI DIBANGUN</span><h1>Aplikasi Bangunan All-in-One</h1>
-<p>Buat mandor, tukang per keahlian (plafon, listrik, dll), kontraktor, dan owner. Kalkulator per keahlian, estimasi RAB, RAP, rekap absen, dan total bayar upah mingguan mandor.</p>
-<p>Versi gratisan GitHub Pages. Data tersimpan lokal di HP masing-masing.</p></main></body></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a43">
+<title>BangunKu — Aplikasi Bangunan All-in-One</title>
+<meta name="description" content="Absen, bayar mingguan mandor, kalkulator tukang, RAB & RAP — jalan offline, data di HP sendiri.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🏗️</span><div><strong>BangunKu</strong><small id="statusOffline">data lokal di HP ini</small></div></div>
+  <label class="peran">Peran
+    <select id="pilihPeran" aria-label="Pilih peran">
+      <option value="mandor">Mandor</option>
+      <option value="kontraktor">Kontraktor</option>
+      <option value="tukang:plafon">Tukang Plafon</option>
+      <option value="tukang:listrik">Tukang Listrik</option>
+      <option value="owner">Owner/Klien</option>
+    </select>
+  </label>
+</header>
+<main id="app" tabindex="-1"></main>
+<nav class="tabbar" aria-label="Navigasi utama">
+  <button data-view="dashboard" class="aktif">🏠<span>Beranda</span></button>
+  <button data-view="absen">🗓️<span>Absen</span></button>
+  <button data-view="bayar">💵<span>Gajian</span></button>
+  <button data-view="kalkulator">🧮<span>Hitung</span></button>
+  <button data-view="rabrap">📐<span>RAB/RAP</span></button>
+  <button data-view="lainnya">☰<span>Lainnya</span></button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
