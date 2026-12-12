@@ -61,3 +61,17 @@ details.lipat summary{min-height:56px;display:flex;align-items:center;font-size:
  #areaCetak h1{font-size:20px}#areaCetak h2{font-size:16px;margin-top:18px}
  #areaCetak table{font-size:13px}
 }
+
+/* Farhan 12:51: dashboard pintu masuk + CRUD jelas, mandor tua */
+.menu-besar{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+.menu-besar button{min-height:84px;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:6px;font-size:30px;line-height:1.1;padding:12px 6px}
+.menu-besar button span{font-size:18px;font-weight:700}
+.tombol-besar{width:100%;min-height:60px;font-size:19px;font-weight:700}
+.grid-tarif{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px}
+.grid-tarif label{margin-top:4px}
+.riwayat-kartu{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+ justify-content:space-between;border:1px solid var(--garis,#ddd);
+ border-radius:12px;padding:10px;margin:8px 0}
+@media (min-width:640px){.menu-besar{grid-template-columns:repeat(3,1fr)}
+ .grid-tarif{grid-template-columns:repeat(4,1fr)}}
