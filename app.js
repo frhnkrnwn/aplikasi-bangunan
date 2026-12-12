@@ -4058,26 +4058,35 @@ function pilihanProyek(){return `<label>Proyek aktif</label><select id="selProye
 function ikatPilihanProyek(){const el=$("#selProyek");if(el)el.onchange=()=>{proyekAktif=el.value;render();};}
 function tabel(headers,baris){return `<div style="overflow-x:auto"><table><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr>${baris}</table></div>`;}
 
-function vDashboard(){const p=proyek();if(!p)return `<h1>Belum ada proyek</h1>${formProyek()}`;
+function vDashboard(){const p=proyek();if(!p)return `<h1>Belum ada proyek</h1>
+  <div class="kartu"><h2>Buat proyek pertamamu</h2>
+  <p class="redup">Isi nama proyeknya saja dulu, yang lain bisa menyusul.</p>
+  ${internal()?"":'<button class="tombol-besar" onclick="jadiMandorBuatProyek()">🏗️ Saya mandor/kontraktor, buat proyek</button>'}
+  </div>${formProyek(true)}`;
   const rab=bangunRAB(S.rab.filter(r=>r.proyekId===p.id),p.overheadPct,p.profitPct,p.ppnPct);
   const banding=bandingRABRAP(S.rab.filter(r=>r.proyekId===p.id),S.rap.filter(r=>r.proyekId===p.id));
   const periodeTerakhir=[...S.periode].filter(x=>x.proyekId===p.id).sort((a,b)=>b.mingguMulai.localeCompare(a.mingguMulai))[0];
   const kasSaldo=S.kas.filter(k=>k.proyekId===p.id).reduce((s,k)=>s+(k.jenis==="masuk"?k.jumlah:-k.jumlah),0);
-  return `<h1>${esc(p.nama)} ${S.demo?'<span class="badge">DATA DEMO</span>':""}</h1>${pilihanProyek()}
+  return `<h1>${esc(p.nama)} ${p.demo?'<span class="badge">DATA DEMO</span>':""}</h1>${pilihanProyek()}
+  <div class="baris-tombol">
+   ${internal()?`<button onclick="bukaFormProyek()">➕ Tambah proyek baru</button>
+   <button class="sekunder" onclick="window._editProyek='${p.id}';window._bukaFormProyek=true;render();gulirKe('formProyek')">✏️ Ubah proyek ini</button>
+   <button class="bahaya" onclick="mintaHapusProyek('${p.id}')">🗑 Hapus proyek ini</button>`:""}
+   ${p.demo?`<button class="bahaya" onclick="hapusProyekDemo()">🗑 Hapus proyek demo ini</button>`:""}
+  </div>
   <div class="kartu"><h2>Mau ngapain? Ketuk tombolnya</h2>
    <div class="menu-besar">
     <button onclick="keView('absen')">📅<span>Absen hari ini</span></button>
     <button onclick="keView('bayar')">💵<span>Gajian & kasbon</span></button>
-    <button onclick="keView('absen','tambahPekerja')">👷<span>Tambah pekerja</span></button>
-    <button onclick="keView('dashboard','formProyek')">🏗️<span>Tambah proyek</span></button>
+    ${internal()?`<button onclick="keView('absen','tambahPekerja')">👷<span>Tambah pekerja</span></button>
+    <button onclick="bukaFormProyek()">🏗️<span>Tambah proyek</span></button>`
+    :`<button onclick="jadiMandorBuatProyek()">🏗️<span>Tambah proyek</span></button>
+    <button onclick="keView('lainnya')">☰<span>Menu lainnya</span></button>`}
     <button onclick="keView('kalkulator')">🧮<span>Hitung material</span></button>
     <button onclick="keView('rabrap')">📋<span>RAB / RAP</span></button>
    </div>
-   ${internal()?`<div class="baris-tombol">
-    <button class="sekunder" onclick="window._editProyek='${p.id}';render();gulirKe('formProyek')">✏️ Ubah proyek ini</button>
-    <button class="bahaya" onclick="mintaHapusProyek('${p.id}')">🗑 Hapus proyek ini</button>
-   </div>`:""}
   </div>
+  ${formProyek()}
   ${vPengingat()}
   <div class="grid">
    <div class="kartu"><div class="label">Nilai kontrak</div><div class="angka">${rp(p.nilaiKontrak)}</div><div class="redup">${esc(p.lokasi||"")} · ${esc(p.klien||"")}</div></div>
@@ -4095,8 +4104,9 @@ function vDashboard(){const p=proyek();if(!p)return `<h1>Belum ada proyek</h1>${
   </div>
   <h2>Progres terakhir</h2>${S.progres.filter(x=>x.proyekId===p.id).slice(-5).reverse()
     .map(x=>`<div class="kartu"><strong>${esc(x.item)}</strong> — ${x.persen}%<div class="redup">${x.tanggal} · ${esc(x.cuaca||"")} ${esc(x.kendala||"")}</div></div>`).join("")||'<p class="redup">Belum ada progres.</p>'}
-  ${formProyek()}`;}
-function formProyek(){if(!internal())return "";
+  `;}
+function formProyek(paksa){if(!internal())return "";
+  if(!paksa&&!window._bukaFormProyek&&!window._editProyek)return "";
   const edit=S.proyek.find(x=>x.id===window._editProyek&&!x.terhapus);
   return `<div class="kartu" id="formProyek"><h2>${edit?"Ubah proyek":"➕ Tambah proyek"}</h2>
   <label>Nama proyek</label><input id="fpNama" value="${esc(edit?.nama||"")}" placeholder="mis. Renovasi dapur Bu Ani">
@@ -4104,13 +4114,13 @@ function formProyek(){if(!internal())return "";
   <label>Lokasi</label><input id="fpLokasi" value="${esc(edit?.lokasi||"")}">
   <label>Nilai kontrak (Rp)</label><input id="fpNilai" type="number" inputmode="numeric" value="${edit?.nilaiKontrak||""}">
   <div class="baris-tombol"><button onclick="tambahProyek()">${edit?"Simpan perubahan proyek":"Simpan proyek baru"}</button>
-  ${edit?'<button class="sekunder" onclick="window._editProyek=null;render()">Batal ubah</button>':""}</div>
+  <button class="sekunder" onclick="window._editProyek=null;window._bukaFormProyek=false;render()">Batal</button></div>
   ${proyekTerdaftar().length?`<h3>Semua proyek</h3>${proyekTerdaftar().map(x=>`
    <div class="riwayat-kartu"><div><div class="nama-orang">${esc(x.nama)}</div>
    <div class="redup">${esc(x.klien||"-")} · ${esc(x.lokasi||"-")} · ${rp(x.nilaiKontrak)}</div></div>
    <div class="baris-tombol">
     <button class="sekunder" onclick="proyekAktif='${x.id}';render()">Buka</button>
-    <button class="sekunder" onclick="window._editProyek='${x.id}';render();gulirKe('formProyek')">✏️ Ubah</button>
+    <button class="sekunder" onclick="window._editProyek='${x.id}';window._bukaFormProyek=true;render();gulirKe('formProyek')">✏️ Ubah</button>
     <button class="bahaya" onclick="mintaHapusProyek('${x.id}')">🗑 Hapus</button>
    </div></div>`).join("")}`:""}</div>`;}
 window.tambahProyek=()=>{const data={nama:$("#fpNama").value,klien:$("#fpKlien").value,
@@ -4119,7 +4129,9 @@ window.tambahProyek=()=>{const data={nama:$("#fpNama").value,klien:$("#fpKlien")
   const hasil=window._editProyek?editProyek(window._editProyek,data)
     :tambahProyekBaru(data);
   if(!hasil)return toast("Proyek tidak ditemukan");
-  window._editProyek=null;toast("Proyek tersimpan");render();};
+  window._editProyek=null;window._bukaFormProyek=false;
+  toast("Proyek tersimpan: "+hasil.nama);render();
+  try{window.scrollTo(0,0);}catch(e){}};
 window.mintaHapusProyek=id=>{const pr=S.proyek.find(x=>x.id===id);if(!pr)return;
   if(!confirm(`Hapus proyek "${pr.nama}" dari daftar?\n\nCatatan absen, gajian, RAB, dan riwayat proyek ini tetap tersimpan di data lokal.`))return;
   hapusProyek(id);toast("Proyek dihapus dari daftar, riwayatnya tetap tersimpan");render();};
@@ -4128,7 +4140,24 @@ function gulirKe(id){setTimeout(()=>document.getElementById(id)
 window.gulirKe=gulirKe;
 window.keView=(tujuan,anchor)=>{view=tujuan;
   if(anchor==="tambahPekerja")window._bukaTambahPekerja=true;
+  if(anchor==="formProyek")window._bukaFormProyek=true;
   render();if(anchor)gulirKe(anchor);};
+window.bukaFormProyek=()=>{window._editProyek=null;
+  window._bukaFormProyek=true;view="dashboard";render();
+  gulirKe("formProyek");
+  setTimeout(()=>document.getElementById("fpNama")?.focus(),350);};
+window.jadiMandorBuatProyek=()=>{
+  if(!confirm("Tambah proyek itu tugas mandor/kontraktor.\n\nGanti peranmu jadi Mandor sekarang?"))return;
+  aturPeranSaya("mandor",bidangTukangSaya());segarkanPemilihPeran();
+  bukaFormProyek();};
+window.hapusProyekDemo=()=>{
+  if(!confirm("Hapus proyek demo ini beserta semua catatan demonya?\n\nProyek dan data buatanmu sendiri TIDAK dihapus."))return;
+  const hasil=hapusDataDemo();window._editProyek=null;
+  window._bukaFormProyek=false;
+  toast(hasil.adaDemo?`Proyek demo terhapus (${hasil.dihapus} catatan demo). Data buatanmu aman`
+    :"Tidak ada data demo");
+  view="dashboard";render();
+  try{window.scrollTo(0,0);}catch(e){}};
 
 function pilihanRegu(id,nilai){return `<label>Filter regu bidang</label>
   <select id="${id}" onchange="window._${id}=this.value;render()">
