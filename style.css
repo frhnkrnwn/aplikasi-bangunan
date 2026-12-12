@@ -6,12 +6,14 @@
    tulisan tidak diperkecil. */
 :root{--bg:#eef2f6;--kartu:#fff;--teks:#101c28;--redup:#3d4f61;--utama:#0f2a43;--aksen:#f97316;--aksen-teks:#1c1005;--hijau:#146c2e;--merah:#a11212;--garis:#b9c7d4;--radius:16px;--bayang:0 2px 10px rgba(15,42,67,.10)}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--teks);font-size:18px;line-height:1.5;padding-bottom:96px}
-.topbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--utama);color:#fff;padding:12px 16px}
-.brand{display:flex;gap:10px;align-items:center;font-size:20px}.logo{font-size:30px}
-.brand small{display:block;opacity:.9;font-size:18px;line-height:1.3}
-.peran{font-size:18px;display:flex;flex-direction:column;gap:4px}
-.peran select{min-height:56px;border-radius:10px;border:0;padding:0 10px;font-size:18px;margin:0;width:auto}
+html,body{max-width:100%;overflow-x:clip}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--teks);font-size:18px;line-height:1.5;padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+.topbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:var(--utama);color:#fff;padding:12px 16px;max-width:100%}
+.brand{display:flex;gap:10px;align-items:center;font-size:20px;flex:1 1 180px;min-width:0}.logo{font-size:30px}
+.brand>div{min-width:0}
+.brand small{display:block;opacity:.9;font-size:18px;line-height:1.3;overflow-wrap:break-word}
+.peran{font-size:18px;display:flex;flex-direction:column;gap:4px;flex:1 1 160px;min-width:0;margin-top:0}
+.peran select,.peran input{min-height:56px;border-radius:10px;border:0;padding:0 10px;font-size:18px;margin:0;width:100%;min-width:0;max-width:100%}
 main{max-width:760px;margin:0 auto;padding:16px}
 h1{font-size:27px;line-height:1.3;margin:4px 0 14px}
 h2{font-size:24px;line-height:1.35;margin:20px 0 10px}
@@ -22,10 +24,11 @@ p{font-size:18px}
 .angka{font-size:24px;font-weight:800;white-space:nowrap}
 .label{color:var(--redup);font-size:18px}
 button,.btn{min-height:56px;border:0;border-radius:12px;background:var(--aksen);color:var(--aksen-teks);font-size:18px;font-weight:700;padding:12px 16px;cursor:pointer;line-height:1.35}
+button,.btn,input,select,textarea,summary{touch-action:manipulation}
 button.sekunder{background:#dbe7f1;color:var(--utama)}
 button.kecil{min-height:56px;font-size:18px;padding:10px 14px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:4px solid #1d6fd1;outline-offset:2px}
-input,select,textarea{width:100%;min-height:56px;border:2px solid var(--garis);border-radius:12px;padding:12px;font-size:18px;background:#fff;color:var(--teks);margin:4px 0 14px}
+input,select,textarea{width:100%;min-height:56px;min-width:0;max-width:100%;border:2px solid var(--garis);border-radius:12px;padding:12px;font-size:18px;background:#fff;color:var(--teks);margin:4px 0 14px}
 input[type=checkbox],input[type=radio]{width:32px;height:32px;min-height:32px;vertical-align:middle;margin:0 10px 0 0;accent-color:var(--hijau)}
 label{font-size:18px;font-weight:700;display:block;margin-top:8px}
 label.cek{display:flex;align-items:center;gap:4px;min-height:56px;font-weight:600}
@@ -33,7 +36,7 @@ table{width:100%;border-collapse:collapse;font-size:18px}
 th,td{padding:10px 8px;border-bottom:1px solid var(--garis);text-align:left;vertical-align:top}
 td.kanan,th.kanan{text-align:right;white-space:nowrap}
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:2px solid var(--garis);padding-bottom:env(safe-area-inset-bottom);z-index:10}
-.tabbar button{background:none;color:var(--redup);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:24px;padding:8px 2px;min-height:72px}
+.tabbar button{min-width:0;background:none;color:var(--redup);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:24px;padding:8px 2px;min-height:72px}
 .tabbar button span{font-size:18px;font-weight:700;white-space:nowrap;transform:scaleX(.82)}
 .tabbar button.aktif{color:#9a3412;box-shadow:inset 0 4px 0 var(--aksen)}
 .badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#ffedd5;color:#7c2d12;border:1px solid #c2410c;font-size:18px;font-weight:700;line-height:1.35}
@@ -110,10 +113,19 @@ details summary{min-height:56px;font-size:19px;font-weight:700;cursor:pointer;pa
  #areaCetak table{font-size:16px}
 }
 
-#bidangTukangWrap{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+#bidangTukangWrap{display:flex;gap:8px;align-items:end;flex-wrap:wrap;flex:1 1 100%;width:100%;min-width:0;max-width:100%}
 #bidangTukangWrap[hidden]{display:none}
-#bidangTukangWrap input{min-height:56px;border-radius:10px;border:0;padding:0 10px;font-size:18px}
-#tambahBidangHeader{min-height:56px}
+#bidangTukangWrap .peran{flex:1 1 160px}
+#bidangTukangWrap input{min-height:56px;border-radius:10px;border:0;padding:0 10px;font-size:18px;width:100%;min-width:0;max-width:100%}
+#tambahBidangHeader{min-height:56px;flex:1 1 160px;min-width:0;max-width:100%}
+/* Header HP: semua kontrol bertumpuk lebar penuh, label utuh,
+   tidak ada geser horizontal (360/390/430px). */
+@media(max-width:560px){
+ .topbar{position:static;flex-direction:column;align-items:stretch}
+ .brand,.topbar>.peran,#bidangTukangWrap{flex:none;width:100%}
+ #bidangTukangWrap{flex-direction:column;align-items:stretch}
+ #bidangTukangWrap .peran,#tambahBidangHeader{flex:none;width:100%}
+}
 
 /* mode gelap + ukuran huruf besar (pilihan tersimpan) */
 body.tema-gelap{--bg:#0b1220;--kartu:#16233a;--teks:#f2f6fb;--redup:#c3d2e2;--utama:#071627;--garis:#41597a;--hijau:#5fd68a;--merah:#ff9a9a;--bayang:0 2px 10px rgba(0,0,0,.45)}
