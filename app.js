@@ -744,6 +744,7 @@ function stateKosong(){return {versi:4,ruangan:[],foto:[],harga:{...HARGA_AWAL},
   tarifBorong:TARIF_BORONG_AWAL.map(t=>({...t})),setoranBorong:[],gpsTerakhir:null,
   requestMaterial:[],nota:[],kalibrasiDenah:{},bidangCustom:[],
   kontrak:[],hargaToko:[],jadwalKerja:[],catatanHarian:[],alat:[],
+  invoiceTermin:[],gantunganUpah:[],ceklistSerahTerima:[],catatanK3:[],
   templatePenawaran:TEMPLATE_PENAWARAN_AWAL.map(t=>({...t})),
   pengaturanPengingat:{hariTermin:7,ambangStok:5},
   tampilan:{tema:"terang",huruf:"biasa"},
@@ -831,11 +832,90 @@ function seedDemo(){ const s=stateKosong(); s.demo=true;
     {id:uid(),materialId:mid,namaMaterial:"Board gypsum 1.2x2.4m",toko:"Toko Contoh B (demo)",harga:82000,satuan:"lembar",tanggal:senin,kunciHarga:"board_gypsum"});
   s.jadwalKerja.push({id:uid(),pekerjaId:s.pekerja[0].id,proyekId:pid,
     tanggal:hariIni(),catatan:"Plafon ruang tamu (demo)"});
-  s.catatanHarian.push({id:uid(),proyekId:pid,tanggal:hariIni(),cuaca:"cerah (demo)",
+  s.catatanHarian.push({id:uid(),proyekId:pid,tanggal:hariIni(),
+    cuaca:"cerah",kondisiCuaca:"cerah",jamHilang:0,
     pekerjaan:"Pasang plafon ruang tamu (demo)",kendala:"",fotoDataUrl:""});
+  s.invoiceTermin.push({id:uid(),proyekId:pid,nomor:"INV-DEMO-001",
+    nilai:30000000,tanggal:senin,jatuhTempo:tambahHari(hariIni(),3),
+    terminKe:2,dibayar:10000000,status:"sebagian",
+    riwayatBayar:[{tanggal:senin,jumlah:10000000}]});
+  s.gantunganUpah.push({id:uid(),pekerjaId:s.pekerja[0].id,proyekId:pid,
+    jumlah:1100000,sisa:1100000,tanggal:senin,
+    tanggalLepas:tambahHari(hariIni(),30),
+    catatan:"Hak minggu pertama ditahan (demo)",status:"ditahan",
+    tanggalDilepas:""});
+  s.ceklistSerahTerima.push({id:uid(),proyekId:pid,bidang:"keramik",
+    ruangan:"Kamar mandi (demo)",tanggal:hariIni(),catatan:"",
+    item:templateCeklist("keramik").map((c,i)=>
+      buatItemCeklist(c,i===0?"lolos":"belum"))});
+  s.catatanK3.push({id:uid(),proyekId:pid,tanggal:hariIni(),
+    kejadian:"Tersandung kabel di area kerja (demo)",
+    korban:"Pekerja contoh (demo)",
+    tindakan:"Area dibersihkan, kabel dirapikan (demo)",
+    bpjsTerdaftar:false,
+    peringatan:"⚠️ korban belum terdaftar BPJS Jakon"});
   s.alat.push({id:uid(),nama:"Bor impact (demo)",pemilik:"Mandor contoh",
     proyekId:pid,lokasi:"gudang proyek",kondisi:"baik"});
+  // tandai catatan demo supaya bisa dihapus tanpa menyentuh data user;
+  // katalog/template bawaan bukan data demo, jangan ditandai.
+  const BUKAN_DEMO=["templatePenawaran","tarifBorong","hargaJasa",
+    "bidangCustom"];
+  Object.keys(s).forEach(k=>{
+    if(Array.isArray(s[k])&&!BUKAN_DEMO.includes(k))
+      s[k].forEach(x=>{if(x&&typeof x==="object")x.demo=true;});});
   return s;}
+/* Hapus data demo saja: proyek demo + catatan bertanda demo + catatan
+   di dalam proyek demo (data lama sebelum ada tanda demo). Proyek,
+   pekerja, dan catatan buatan user di luar proyek demo tetap aman.
+   Pekerja/material demo yang masih dipakai catatan user dipertahankan. */
+function hapusDataDemo(state){
+  state=state||S;
+  const proyekDemo=(state.proyek||[]).filter(p=>p.demo
+    ||(state.demo&&/demo/i.test((p.nama||"")+" "+(p.klien||""))));
+  const idDemo=new Set(proyekDemo.map(p=>p.id));
+  const adaTanda=Object.values(state).some(v=>Array.isArray(v)
+    &&v.some(x=>x&&x.demo===true));
+  if(!proyekDemo.length&&!adaTanda&&!state.demo)
+    return {adaDemo:false,dihapus:0,proyekDihapus:0,
+      sisaProyek:(state.proyek||[]).filter(p=>!p.terhapus).length};
+  const BUKAN_DEMO=["templatePenawaran","tarifBorong","hargaJasa",
+    "bidangCustom"];
+  let dihapus=0;
+  // material yang hanya dipakai proyek demo (data lama tanpa tanda)
+  const materialDemo=new Set();
+  ["stok","requestMaterial","hargaToko"].forEach(k=>
+    (state[k]||[]).forEach(x=>{
+      if(x&&(x.demo||idDemo.has(x.proyekId))&&x.materialId)
+        materialDemo.add(x.materialId);}));
+  Object.keys(state).forEach(k=>{
+    if(!Array.isArray(state[k])||BUKAN_DEMO.includes(k)
+      ||k==="pekerja"||k==="material")return;
+    const sebelum=state[k].length;
+    state[k]=state[k].filter(x=>!(x&&(x.demo===true
+      ||idDemo.has(x.proyekId)
+      ||(state.demo&&/\(demo\)/i.test(String(x.nama||""))))));
+    dihapus+=sebelum-state[k].length;});
+  // pekerja/material: hapus hanya bila tidak dipakai catatan tersisa
+  const sisaTeks=JSON.stringify(Object.fromEntries(
+    Object.entries(state).filter(([k])=>k!=="pekerja"&&k!=="material")));
+  [["pekerja",x=>x.demo===true
+      ||(state.demo&&/\(demo\)/i.test(String(x.nama||"")))],
+   ["material",x=>x.demo===true||materialDemo.has(x.id)]]
+   .forEach(([k,adalahDemo])=>{
+    if(!Array.isArray(state[k]))return;
+    const sebelum=state[k].length;
+    state[k]=state[k].filter(x=>{
+      if(!adalahDemo(x))return true;
+      if(x.id&&sisaTeks.includes(x.id)){delete x.demo;return true;}
+      return false;});
+    dihapus+=sebelum-state[k].length;});
+  state.demo=false;
+  if(state===S){
+    if(idDemo.has(proyekAktif)||!S.proyek.some(p=>p.id===proyekAktif))
+      proyekAktif=S.proyek.find(p=>!p.terhapus)?.id||null;
+    simpan();}
+  return {adaDemo:true,dihapus,proyekDihapus:proyekDemo.length,
+    sisaProyek:(state.proyek||[]).filter(p=>!p.terhapus).length};}
 function ruanganDemo(pid){return [
  {id:uid(),proyekId:pid,nama:"Ruang tamu (demo)",panjang:4,lebar:3,tinggi:3,
   pintu:1,jendela:1,lebarPintu:0.9,tinggiPintu:2.1,lebarJendela:1.2,tinggiJendela:1.2,
@@ -863,7 +943,7 @@ async function muatState(){ await idb.buka(); const mentah=await idb.get("bangun
   S.bidangCustom=S.bidangCustom||[];
   S.kontrak=S.kontrak||[];S.hargaToko=S.hargaToko||[];
   S.jadwalKerja=S.jadwalKerja||[];S.catatanHarian=S.catatanHarian||[];
-  S.alat=S.alat||[];
+  S.alat=S.alat||[];migrasiLapanganV4(S);
   if(!S.templatePenawaran||!S.templatePenawaran.length)
     S.templatePenawaran=TEMPLATE_PENAWARAN_AWAL.map(t=>({...t}));
   S.pengaturanPengingat={hariTermin:7,ambangStok:5,...(S.pengaturanPengingat||{})};
@@ -1404,6 +1484,14 @@ function laporanCetakHTML(jenis,idKontrak){
       ||(S.kontrak||[]).filter(x=>x.proyekId===p.id)[0];
     return k?kontrakCetakHTML(k,p.nama):"<h1>Belum ada kontrak/SPK</h1>";}
   if(jenis==="catatan-harian")return catatanHarianCetakHTML(p.id,p.nama);
+  if(jenis==="invoice"){
+    const inv=(S.invoiceTermin||[]).find(x=>x.id===idKontrak)
+      ||(S.invoiceTermin||[]).filter(x=>x.proyekId===p.id)[0];
+    return invoiceCetakHTML(inv,p.nama);}
+  if(jenis==="ceklist"){
+    const ck=(S.ceklistSerahTerima||[]).find(x=>x.id===idKontrak)
+      ||(S.ceklistSerahTerima||[]).filter(x=>x.proyekId===p.id)[0];
+    return ceklistCetakHTML(ck,p.nama);}
   const items=S.rab.filter(r=>r.proyekId===p.id);
   const rab=bangunRAB(items,p.overheadPct,p.profitPct,p.ppnPct);
   return `<h1>RAB — ${esc(p.nama)}</h1>
@@ -1842,7 +1930,8 @@ const KOLEKSI_SINKRON=["proyek","pekerja","absen","kasbon","periode","rab",
   "jadwal","borongan","ruangan","foto","punchList","intakeLahan",
   "galianTimbunan","tarifBorong","setoranBorong","requestMaterial","nota",
   "hargaJasa","bidangCustom","kontrak","hargaToko","jadwalKerja",
-  "catatanHarian","alat","templatePenawaran"];
+  "catatanHarian","alat","templatePenawaran","invoiceTermin",
+  "gantunganUpah","ceklistSerahTerima","catatanK3"];
 function paketSinkron(state=S){
   const data={};
   KOLEKSI_SINKRON.forEach(k=>{data[k]=Array.isArray(state[k])?state[k]:[];});
@@ -1889,6 +1978,7 @@ function gabungSinkron(paket,state=S){
     const ada=new Set(state[k].map(x=>x&&x.id).filter(Boolean));
     (p.data[k]||[]).forEach(x=>{
       if(x&&x.id&&!ada.has(x.id)){state[k].push(x);ada.add(x.id);}});});
+  migrasiLapanganV4(state);
   if(state===S)simpan();
   return pratinjau;}
 function ukuranTeksSinkron(state=S){
@@ -2227,7 +2317,7 @@ const PANDUAN_PAKAI=[
  ["Gajian","Pilih minggu, total yang harus dibayar keluar di atas. Kasbon, borongan, THR, dan BPJS ikut terhitung. Kirim slip lewat WhatsApp atau cetak."],
  ["Hitung","Pilih jenis pekerjaan, isi ukuran, ketuk Hitung. Ada juga penawaran cepat, template penawaran, estimasi cepat, beton truk mixer, denah, dan pengubah satuan."],
  ["RAB/RAP","RAB adalah harga ke klien, RAP biaya riil internal. Selisihnya laba/rugi. Owner tidak bisa melihat RAP."],
- ["Lainnya","Stok material, minta barang, kontrak/SPK, harga per toko, jadwal kerja, catatan harian, daftar alat, katalog harga, foto, sinkron antar HP, tampilan, dan panduan ada di sini."],
+ ["Lainnya","Stok material, minta barang, kontrak/SPK, invoice termin dan piutang, gantungan upah, ceklist serah terima, catatan K3, harga per toko, jadwal kerja, catatan harian (cuaca dan jam hilang hujan), daftar alat, katalog harga, foto, sinkron antar HP, tampilan, dan panduan ada di sini."],
  ["Peran & bidang","Peran hanya Mandor, Kontraktor, Tukang, Owner/Klien. Kalau Tukang, pilih bidang sendiri atau ketik bidang baru."],
  ["Data & backup","Data tersimpan di HP ini. Ekspor JSON buat cadangan, atau pakai sinkron antar HP di menu Lainnya."]];
 function pengaturanPengingat(){
@@ -2422,19 +2512,41 @@ function bentrokJadwalKerja(){
     tanggal:g[0].tanggal,jumlah:g.length,
     proyekIds:[...new Set(g.map(x=>x.proyekId))]}));}
 /* catatan harian proyek */
+function terapkanCuacaCatatan(x,data){
+  /* Cuaca terstruktur nempel catatan harian (bukan modul terpisah):
+     kondisi cerah/mendung/hujan ringan/hujan lebat + jam hilang.
+     Teks cuaca lama tetap terbaca; kondisi invalid ditolak jelas. */
+  const jam=data.jamHilang!=null?+data.jamHilang||0:(+x.jamHilang||0);
+  if(jam<0)throw new Error("Jam hilang tidak boleh negatif");
+  if(data.kondisiCuaca==="__kosong"){
+    x.kondisiCuaca="";x.cuaca="";x.jamHilang=jam;return x;}
+  if(data.kondisiCuaca!=null&&String(data.kondisiCuaca).trim()!==""){
+    const c=cuacaHarian(x.tanggal,data.kondisiCuaca,jam);
+    x.kondisiCuaca=c.kondisi;x.cuaca=LABEL_CUACA[c.kondisi];
+    x.jamHilang=c.jamHilang;return x;}
+  if(data.cuaca!=null&&String(data.cuaca).trim()!==""){
+    const teks=String(data.cuaca).trim();
+    const k=normalisasiKondisiCuaca(teks);
+    x.kondisiCuaca=k||"";x.cuaca=k?LABEL_CUACA[k]:teks;
+    x.jamHilang=jam;return x;}
+  if(x.kondisiCuaca==null)
+    x.kondisiCuaca=normalisasiKondisiCuaca(x.cuaca)||"";
+  x.jamHilang=jam;return x;}
 function tambahCatatanHarian(data={}){
   const pekerjaan=String(data.pekerjaan||"").trim();
   if(!pekerjaan)return null;
   const x={id:uid(),proyekId:data.proyekId||proyekAktif,
-    tanggal:data.tanggal||hariIni(),cuaca:String(data.cuaca||"").trim(),
-    pekerjaan,kendala:String(data.kendala||"").trim(),
+    tanggal:data.tanggal||hariIni(),cuaca:"",kondisiCuaca:"",
+    jamHilang:0,pekerjaan,kendala:String(data.kendala||"").trim(),
     fotoDataUrl:data.fotoDataUrl||""};
+  terapkanCuacaCatatan(x,data);
   S.catatanHarian=S.catatanHarian||[];S.catatanHarian.push(x);simpan();return x;}
 function editCatatanHarian(id,ubah={}){const x=(S.catatanHarian||[]).find(v=>v.id===id);
   if(!x)return null;
   if(ubah.tanggal)x.tanggal=ubah.tanggal;
-  ["cuaca","pekerjaan","kendala"].forEach(f=>{
+  ["pekerjaan","kendala"].forEach(f=>{
     if(ubah[f]!=null&&String(ubah[f]).trim())x[f]=String(ubah[f]).trim();});
+  terapkanCuacaCatatan(x,ubah);
   if(ubah.fotoDataUrl!=null)x.fotoDataUrl=ubah.fotoDataUrl;
   simpan();return x;}
 function hapusCatatanHarian(id){const n=(S.catatanHarian||[]).length;
@@ -2442,7 +2554,8 @@ function hapusCatatanHarian(id){const n=(S.catatanHarian||[]).length;
   if(S.catatanHarian.length!==n)simpan();return S.catatanHarian.length!==n;}
 function teksCatatanHarianWA(x,namaProyek){
   return `Catatan harian${namaProyek?` — ${namaProyek}`:""}\n`+
-   `${fmtTanggalID(x.tanggal)}${x.cuaca?` · cuaca ${x.cuaca}`:""}\n`+
+   `${fmtTanggalID(x.tanggal)}${labelCuacaCatatan(x)
+     ?` · cuaca ${labelCuacaCatatan(x)}`:""}\n`+
    `Pekerjaan: ${x.pekerjaan}\n`+
    (x.kendala?`Kendala: ${x.kendala}\n`:"Kendala: tidak ada\n")+
    (x.fotoDataUrl?"Foto terlampir di aplikasi.":"");}
@@ -2451,10 +2564,358 @@ function catatanHarianCetakHTML(proyekId,namaProyek){
     .slice().sort((a,b)=>a.tanggal.localeCompare(b.tanggal));
   return `<h1>Catatan Harian Proyek — ${esc(namaProyek||"")}</h1>`+
    (daftar.length?daftar.map(x=>`<div style="page-break-inside:avoid;margin-bottom:18px">
-     <h2>${fmtTanggalID(x.tanggal)}${x.cuaca?` · cuaca ${esc(x.cuaca)}`:""}</h2>
+     <h2>${fmtTanggalID(x.tanggal)}${labelCuacaCatatan(x)
+       ?` · cuaca ${esc(labelCuacaCatatan(x))}`:""}</h2>
      <p>Pekerjaan: ${esc(x.pekerjaan)}<br>Kendala: ${esc(x.kendala||"tidak ada")}</p>
      ${x.fotoDataUrl?`<img src="${x.fotoDataUrl}" alt="Foto catatan harian" style="max-width:100%;height:auto">`:""}
      </div>`).join(""):"<p>Belum ada catatan harian.</p>");}
+/* ---------- modul lapangan v4 (AJI): invoice/piutang termin,
+   gantungan upah, ceklist serah terima, K3, cuaca terstruktur.
+   Kontrak angka persis lapangan.py v4; penolakan jelas pakai Error
+   yang ditampilkan UI sebagai toast. Default umum, tanpa nama pribadi. */
+const KONDISI_CUACA=["cerah","mendung","hujan_ringan","hujan_lebat"];
+const LABEL_CUACA={cerah:"cerah",mendung:"mendung",
+  hujan_ringan:"hujan ringan",hujan_lebat:"hujan lebat"};
+function normalisasiKondisiCuaca(nilai){
+  const kunci=String(nilai||"").trim().toLowerCase()
+    .replace(/[\s-]+/g,"_");
+  return KONDISI_CUACA.includes(kunci)?kunci:null;}
+function cuacaHarian(tanggal,kondisi,jamHilang=0){
+  /* Cuaca + jam hilang karena hujan; aturan bayar hujan TIDAK
+     di-hardcode (tidak ada aturan baku, kesepakatan proyek) —
+     jam hilang hanya dicatat, tidak memotong upah otomatis. */
+  const k=normalisasiKondisiCuaca(kondisi);
+  if(!k)throw new Error(
+    "Kondisi cuaca harus cerah, mendung, hujan ringan, atau hujan lebat");
+  const jam=+jamHilang||0;
+  if(jam<0)throw new Error("Jam hilang tidak boleh negatif");
+  return {tanggal:tanggal||hariIni(),kondisi:k,jamHilang:jam};}
+function labelCuacaCatatan(x){
+  if(!x)return "";
+  const dasar=x.kondisiCuaca&&LABEL_CUACA[x.kondisiCuaca]
+    ?LABEL_CUACA[x.kondisiCuaca]:(x.cuaca||"");
+  const jam=+x.jamHilang||0;
+  return dasar+(jam>0?` · jam hilang ${fmtHari(jam)} jam`:"");}
+function migrasiLapanganV4(state){
+  state=state||S;
+  ["invoiceTermin","gantunganUpah","ceklistSerahTerima","catatanK3"]
+    .forEach(k=>{if(!Array.isArray(state[k]))state[k]=[];});
+  (state.catatanHarian||[]).forEach(x=>{
+    if(x.kondisiCuaca==null)
+      x.kondisiCuaca=normalisasiKondisiCuaca(x.cuaca)||"";
+    if(x.jamHilang==null)x.jamHilang=0;});
+  state.invoiceTermin.forEach(inv=>{
+    inv.dibayar=Math.min(Math.max(0,+inv.dibayar||0),+inv.nilai||0);
+    inv.status=statusInvoiceTermin(inv);
+    if(!Array.isArray(inv.riwayatBayar))inv.riwayatBayar=[];});
+  state.gantunganUpah.forEach(g=>{
+    if(g.status!=="dilepas")g.status="ditahan";
+    g.sisa=g.status==="dilepas"?0:Math.max(0,+(g.sisa??g.jumlah)||0);});
+  state.ceklistSerahTerima.forEach(c=>{
+    c.item=(Array.isArray(c.item)?c.item:[])
+      .map(i=>buatItemCeklist(i.cek,i.hasil,i.id));});
+  state.catatanK3.forEach(k=>{k.peringatan=peringatanK3(k);});
+  return state;}
+/* invoice termin / piutang */
+function statusInvoiceTermin(inv){
+  const nilai=+inv?.nilai||0,dibayar=+inv?.dibayar||0;
+  return nilai>0&&dibayar>=nilai?"lunas":dibayar>0?"sebagian":"terbit";}
+function nomorInvoiceBerikutnya(proyekId){
+  const dipakai=new Set((S.invoiceTermin||[]).map(x=>x.nomor));
+  let maks=0;
+  (S.invoiceTermin||[]).filter(x=>x.proyekId===proyekId).forEach(x=>{
+    const m=String(x.nomor||"").match(/(\d+)$/);
+    if(m)maks=Math.max(maks,+m[1]);});
+  let n=maks+1,nomor;
+  do{nomor="INV-"+String(n).padStart(3,"0");n++;}
+  while(dipakai.has(nomor));
+  return nomor;}
+function tambahInvoiceTermin(data={}){
+  const proyekId=data.proyekId||proyekAktif;
+  const nilai=Math.round(+data.nilai||0);
+  if(nilai<=0)throw new Error("Nilai invoice harus lebih dari Rp0");
+  const dibayar=Math.round(+data.dibayar||0);
+  if(dibayar<0||dibayar>nilai)
+    throw new Error("Pembayaran melebihi nilai invoice — ditolak");
+  const tanggal=data.tanggal||hariIni();
+  const x={id:uid(),proyekId,
+    nomor:String(data.nomor||"").trim()||nomorInvoiceBerikutnya(proyekId),
+    nilai,tanggal,
+    jatuhTempo:data.jatuhTempo||data.tanggalJatuhTempo||tanggal,
+    terminKe:Math.max(1,Math.round(+data.terminKe||1)),
+    dibayar,status:"terbit",
+    riwayatBayar:Array.isArray(data.riwayatBayar)?data.riwayatBayar:[]};
+  x.status=statusInvoiceTermin(x);
+  S.invoiceTermin=S.invoiceTermin||[];S.invoiceTermin.push(x);
+  simpan();return x;}
+function editInvoiceTermin(id,ubah={}){
+  const x=(S.invoiceTermin||[]).find(v=>v.id===id);if(!x)return null;
+  if(ubah.nilai!=null){
+    const nilai=Math.round(+ubah.nilai||0);
+    if(nilai<=0)throw new Error("Nilai invoice harus lebih dari Rp0");
+    if(nilai<x.dibayar)throw new Error(
+      `Nilai invoice tidak boleh lebih kecil dari yang sudah dibayar (${rp(x.dibayar)})`);
+    x.nilai=nilai;}
+  if(ubah.nomor!=null&&String(ubah.nomor).trim())
+    x.nomor=String(ubah.nomor).trim();
+  if(ubah.tanggal)x.tanggal=ubah.tanggal;
+  if(ubah.jatuhTempo||ubah.tanggalJatuhTempo)
+    x.jatuhTempo=ubah.jatuhTempo||ubah.tanggalJatuhTempo;
+  if(ubah.terminKe!=null)
+    x.terminKe=Math.max(1,Math.round(+ubah.terminKe||1));
+  x.status=statusInvoiceTermin(x);simpan();return x;}
+function hapusInvoiceTermin(id){
+  const n=(S.invoiceTermin||[]).length;
+  S.invoiceTermin=(S.invoiceTermin||[]).filter(x=>x.id!==id);
+  if(S.invoiceTermin.length!==n)simpan();
+  return S.invoiceTermin.length!==n;}
+function bayarInvoiceTermin(id,jumlah,tanggal){
+  const x=(S.invoiceTermin||[]).find(v=>v.id===id);if(!x)return null;
+  const j=Math.round(+jumlah||0);
+  if(j<=0)throw new Error("Pembayaran harus lebih dari Rp0");
+  const sisa=x.nilai-x.dibayar;
+  if(j>sisa)throw new Error(
+    `Pembayaran melebihi sisa invoice ${rp(sisa)} — ditolak, tidak tercatat`);
+  x.dibayar+=j;
+  x.riwayatBayar=[...(x.riwayatBayar||[]),
+    {tanggal:tanggal||hariIni(),jumlah:j}];
+  x.status=statusInvoiceTermin(x);simpan();return x;}
+function piutangTermin(proyekId,acuan){
+  acuan=acuan||hariIni();
+  const daftar=(S.invoiceTermin||[])
+    .filter(x=>!proyekId||x.proyekId===proyekId)
+    .map(x=>{const sisa=x.nilai-x.dibayar;
+      const telatHari=Math.max(selisihHari(x.jatuhTempo,acuan)||0,0);
+      return {...x,sisa,telatHari,
+        statusTampil:sisa<=0?"lunas":telatHari>0?"telat":x.status};})
+    .filter(x=>x.sisa>0)
+    .sort((a,b)=>String(a.jatuhTempo).localeCompare(String(b.jatuhTempo)));
+  return {daftar,
+    totalPiutang:daftar.reduce((t,x)=>t+x.sisa,0),
+    totalTelat:daftar.filter(x=>x.telatHari>0)
+      .reduce((t,x)=>t+x.sisa,0)};}
+function teksInvoiceWA(x,namaProyek){
+  const sisa=x.nilai-x.dibayar;
+  return `Invoice ${x.nomor}${namaProyek?` — ${namaProyek}`:""}\n`+
+   `Termin ke-${x.terminKe} · tanggal ${fmtTanggalID(x.tanggal)}\n`+
+   `Jatuh tempo: ${fmtTanggalID(x.jatuhTempo)}\n`+
+   `Nilai: ${rp(x.nilai)}\nSudah dibayar: ${rp(x.dibayar)}\n`+
+   `Sisa: ${rp(sisa)} (${x.status})`;}
+function invoiceCetakHTML(x,namaProyek){
+  if(!x)return "<h1>Invoice tidak ditemukan</h1>";
+  const sisa=x.nilai-x.dibayar;
+  return `<h1>Invoice ${esc(x.nomor)} — ${esc(namaProyek||"")}</h1>
+   <p>Termin ke-${x.terminKe} · tanggal ${fmtTanggalID(x.tanggal)} ·
+   jatuh tempo ${fmtTanggalID(x.jatuhTempo)} · status ${esc(x.status)}</p>
+   <p>Nilai invoice: <strong>${rp(x.nilai)}</strong><br>
+   Sudah dibayar: ${rp(x.dibayar)}<br>
+   Sisa piutang: <strong>${rp(sisa)}</strong></p>`+
+   ((x.riwayatBayar||[]).length?`<h2>Riwayat pembayaran</h2>`+
+     tabel(["Tanggal","Jumlah"],x.riwayatBayar.map(r=>
+      `<tr><td>${fmtTanggalID(r.tanggal)}</td>
+       <td class="kanan">${rp(r.jumlah)}</td></tr>`).join(""))
+    :"<p>Belum ada pembayaran.</p>");}
+/* gantungan upah: hak ditahan, terpisah dari kasbon */
+function tambahGantunganUpah(data={}){
+  const org=S.pekerja.find(o=>o.id===data.pekerjaId&&!o.terhapus);
+  if(!org)return null;
+  const jumlah=Math.round(+data.jumlah||0);
+  if(jumlah<=0)throw new Error("Gantungan harus lebih dari Rp0");
+  const tanggal=data.tanggal||hariIni();
+  const tanggalLepas=data.tanggalLepas||tanggal;
+  if(tanggalLepas<tanggal)throw new Error(
+    "Tanggal lepas tidak boleh sebelum tanggal gantungan");
+  const x={id:uid(),pekerjaId:org.id,
+    proyekId:data.proyekId||proyekAktif,jumlah,sisa:jumlah,
+    tanggal,tanggalLepas,
+    catatan:String(data.catatan||"").trim()
+      ||"hak minggu pertama ditahan",
+    status:"ditahan",tanggalDilepas:""};
+  S.gantunganUpah=S.gantunganUpah||[];S.gantunganUpah.push(x);
+  simpan();return x;}
+function editGantunganUpah(id,ubah={}){
+  const x=(S.gantunganUpah||[]).find(v=>v.id===id);if(!x)return null;
+  const tanggal=ubah.tanggal||x.tanggal;
+  const tanggalLepas=ubah.tanggalLepas||x.tanggalLepas;
+  if(tanggalLepas<tanggal)throw new Error(
+    "Tanggal lepas tidak boleh sebelum tanggal gantungan");
+  if(ubah.pekerjaId&&S.pekerja.some(o=>o.id===ubah.pekerjaId&&!o.terhapus))
+    x.pekerjaId=ubah.pekerjaId;
+  if(ubah.jumlah!=null){
+    const jumlah=Math.round(+ubah.jumlah||0);
+    if(jumlah<=0)throw new Error("Gantungan harus lebih dari Rp0");
+    x.jumlah=jumlah;
+    if(x.status!=="dilepas")x.sisa=jumlah;}
+  x.tanggal=tanggal;x.tanggalLepas=tanggalLepas;
+  if(ubah.catatan!=null)x.catatan=String(ubah.catatan).trim();
+  simpan();return x;}
+function hapusGantunganUpah(id){
+  const n=(S.gantunganUpah||[]).length;
+  S.gantunganUpah=(S.gantunganUpah||[]).filter(x=>x.id!==id);
+  if(S.gantunganUpah.length!==n)simpan();
+  return S.gantunganUpah.length!==n;}
+function lepasGantunganUpah(id,tanggalHariIni){
+  const x=(S.gantunganUpah||[]).find(v=>v.id===id);if(!x)return null;
+  if(x.status==="dilepas")return x;
+  const acuan=tanggalHariIni||hariIni();
+  if(acuan<x.tanggalLepas)throw new Error(
+    `Belum tanggal lepas gantungan — baru bisa dilepas ${fmtTanggalID(x.tanggalLepas)}`);
+  x.sisa=0;x.status="dilepas";x.tanggalDilepas=acuan;
+  simpan();return x;}
+function ringkasanGantungan(proyekId){
+  const semua=(S.gantunganUpah||[])
+    .filter(x=>!proyekId||x.proyekId===proyekId)
+    .map(x=>({...x,namaPekerja:namaPekerja(x.pekerjaId)}))
+    .sort((a,b)=>String(a.tanggalLepas).localeCompare(String(b.tanggalLepas)));
+  const ditahan=semua.filter(x=>x.status!=="dilepas");
+  const dilepas=semua.filter(x=>x.status==="dilepas");
+  return {ditahan,dilepas,
+    totalDitahan:ditahan.reduce((t,x)=>t+(+x.sisa||0),0),
+    totalDilepas:dilepas.reduce((t,x)=>t+(+x.jumlah||0),0)};}
+/* ceklist serah terima per bidang */
+const CEKLIST_SERAH_TERIMA={
+  plafon:["rata tidak bergelombang","sambungan tidak retak",
+    "tidak ada noda air","lis rapi","sekrup tidak menonjol"],
+  keramik:["tidak kopong diketuk","nat penuh rapi","pola lurus",
+    "tidak retak","kemiringan area basah ke floor drain"],
+  listrik:["saklar/stopkontak/lampu berfungsi","MCB tidak trip",
+    "tidak ada kabel terbuka","grounding ada","posisi rapi"],
+  plumbing:["tekanan stabil","kran/shower/flush berfungsi",
+    "tidak bocor sambungan","aliran air lancar"],
+  cat:["warna merata","tidak belang","sudut rapi","tidak menetes"],
+  batu:["dinding tegak lurus","plester rata","acian halus",
+    "tidak retak rambut"]};
+function templateCeklist(bidang){
+  return (CEKLIST_SERAH_TERIMA[bidang]||[]).slice();}
+function buatItemCeklist(cek,hasil,id){
+  return {id:id||uid(),cek:String(cek||"").trim(),
+    hasil:hasil===true||hasil==="lolos"?"lolos"
+      :hasil===false||hasil==="gagal"?"gagal":"belum"};}
+function nilaiCeklist(item){
+  const daftar=Array.isArray(item)?item:[];
+  return {siap:daftar.length>0
+      &&daftar.every(i=>i.hasil==="lolos"),
+    lolos:daftar.filter(i=>i.hasil==="lolos").map(i=>i.cek),
+    gagal:daftar.filter(i=>i.hasil==="gagal").map(i=>i.cek),
+    belumDicek:daftar.filter(i=>i.hasil!=="lolos"&&i.hasil!=="gagal")
+      .map(i=>i.cek)};}
+function tambahCeklistSerahTerima(data={}){
+  const bidang=String(data.bidang||"keramik").trim()||"keramik";
+  let item;
+  if(Array.isArray(data.item))
+    item=data.item.map(i=>typeof i==="string"
+      ?buatItemCeklist(i):buatItemCeklist(i.cek,i.hasil,i.id))
+      .filter(i=>i.cek);
+  else item=templateCeklist(bidang).map(c=>buatItemCeklist(c));
+  (Array.isArray(data.itemTambahan)?data.itemTambahan:[])
+    .forEach(c=>{const t=String(c||"").trim();
+      if(t&&!item.some(i=>i.cek.toLowerCase()===t.toLowerCase()))
+        item.push(buatItemCeklist(t));});
+  const x={id:uid(),proyekId:data.proyekId||proyekAktif,bidang,
+    ruangan:String(data.ruangan||"").trim(),
+    tanggal:data.tanggal||hariIni(),
+    catatan:String(data.catatan||"").trim(),item};
+  S.ceklistSerahTerima=S.ceklistSerahTerima||[];
+  S.ceklistSerahTerima.push(x);simpan();return x;}
+function editCeklistSerahTerima(id,ubah={}){
+  const x=(S.ceklistSerahTerima||[]).find(v=>v.id===id);
+  if(!x)return null;
+  if(ubah.ruangan!=null)x.ruangan=String(ubah.ruangan).trim();
+  if(ubah.tanggal)x.tanggal=ubah.tanggal;
+  if(ubah.catatan!=null)x.catatan=String(ubah.catatan).trim();
+  if(Array.isArray(ubah.item))
+    x.item=ubah.item.map(i=>buatItemCeklist(i.cek,i.hasil,i.id))
+      .filter(i=>i.cek);
+  simpan();return x;}
+function hapusCeklistSerahTerima(id){
+  const n=(S.ceklistSerahTerima||[]).length;
+  S.ceklistSerahTerima=(S.ceklistSerahTerima||[])
+    .filter(x=>x.id!==id);
+  if(S.ceklistSerahTerima.length!==n)simpan();
+  return S.ceklistSerahTerima.length!==n;}
+function aturHasilItemCeklist(id,itemId,hasil){
+  const x=(S.ceklistSerahTerima||[]).find(v=>v.id===id);
+  const i=x?.item.find(v=>v.id===itemId);
+  if(!i||!["lolos","gagal","belum"].includes(hasil))return null;
+  i.hasil=hasil;simpan();return x;}
+function tambahItemCeklist(id,cek){
+  const x=(S.ceklistSerahTerima||[]).find(v=>v.id===id);
+  const t=String(cek||"").trim();
+  if(!x||!t)return null;
+  if(x.item.some(i=>i.cek.toLowerCase()===t.toLowerCase()))
+    throw new Error("Item cek itu sudah ada di ceklist ini");
+  x.item.push(buatItemCeklist(t));simpan();return x;}
+function hapusItemCeklist(id,itemId){
+  const x=(S.ceklistSerahTerima||[]).find(v=>v.id===id);
+  if(!x)return false;
+  const n=x.item.length;
+  x.item=x.item.filter(i=>i.id!==itemId);
+  if(x.item.length!==n)simpan();
+  return x.item.length!==n;}
+function teksCeklistWA(x,namaProyek){
+  const n=nilaiCeklist(x.item);
+  return `Ceklist serah terima ${labelBidang(x.bidang)}`+
+   `${x.ruangan?` — ${x.ruangan}`:""}`+
+   `${namaProyek?` (${namaProyek})`:""}\n`+
+   `${fmtTanggalID(x.tanggal)} · ${n.siap
+     ?"SIAP serah terima (semua lolos)"
+     :"BELUM siap serah terima"}\n`+
+   x.item.map(i=>`${i.hasil==="lolos"?"✅":i.hasil==="gagal"?"❌":"⬜"} ${i.cek}`).join("\n")+
+   (x.catatan?`\nCatatan: ${x.catatan}`:"");}
+function ceklistCetakHTML(x,namaProyek){
+  if(!x)return "<h1>Ceklist tidak ditemukan</h1>";
+  const n=nilaiCeklist(x.item);
+  return `<h1>Ceklist Serah Terima ${esc(labelBidang(x.bidang))}`+
+   `${x.ruangan?` — ${esc(x.ruangan)}`:""}</h1>
+   <p>${esc(namaProyek||"")} · ${fmtTanggalID(x.tanggal)} ·
+   <strong>${n.siap?"SIAP serah terima (semua lolos)"
+     :"BELUM siap serah terima"}</strong></p>`+
+   tabel(["Item cek","Hasil"],x.item.map(i=>
+    `<tr><td>${esc(i.cek)}</td><td>${i.hasil==="lolos"?"✅ lolos"
+      :i.hasil==="gagal"?"❌ gagal":"⬜ belum dicek"}</td></tr>`).join(""))+
+   (x.catatan?`<p>Catatan: ${esc(x.catatan)}</p>`:"");}
+/* catatan K3 / kecelakaan */
+function peringatanK3(x){
+  return x&&x.korban&&x.bpjsTerdaftar===false
+    ?"⚠️ korban belum terdaftar BPJS Jakon":"";}
+function tambahCatatanK3(data={}){
+  const kejadian=String(data.kejadian||"").trim();
+  if(!kejadian)throw new Error("Kejadian K3 wajib diisi");
+  const x={id:uid(),proyekId:data.proyekId||proyekAktif,
+    tanggal:data.tanggal||hariIni(),kejadian,
+    korban:String(data.korban||"").trim(),
+    tindakan:String(data.tindakan||"").trim(),
+    bpjsTerdaftar:data.bpjsTerdaftar===true?true
+      :data.bpjsTerdaftar===false?false:null,peringatan:""};
+  x.peringatan=peringatanK3(x);
+  S.catatanK3=S.catatanK3||[];S.catatanK3.push(x);
+  simpan();return x;}
+function editCatatanK3(id,ubah={}){
+  const x=(S.catatanK3||[]).find(v=>v.id===id);if(!x)return null;
+  if(ubah.kejadian!=null){
+    const kejadian=String(ubah.kejadian).trim();
+    if(!kejadian)throw new Error("Kejadian K3 wajib diisi");
+    x.kejadian=kejadian;}
+  if(ubah.tanggal)x.tanggal=ubah.tanggal;
+  if(ubah.korban!=null)x.korban=String(ubah.korban).trim();
+  if(ubah.tindakan!=null)x.tindakan=String(ubah.tindakan).trim();
+  if(ubah.bpjsTerdaftar!==undefined)
+    x.bpjsTerdaftar=ubah.bpjsTerdaftar===true?true
+      :ubah.bpjsTerdaftar===false?false:null;
+  x.peringatan=peringatanK3(x);simpan();return x;}
+function hapusCatatanK3(id){
+  const n=(S.catatanK3||[]).length;
+  S.catatanK3=(S.catatanK3||[]).filter(x=>x.id!==id);
+  if(S.catatanK3.length!==n)simpan();
+  return S.catatanK3.length!==n;}
+function teksK3WA(x,namaProyek){
+  return `Catatan K3${namaProyek?` — ${namaProyek}`:""}\n`+
+   `${fmtTanggalID(x.tanggal)} · ${x.kejadian}\n`+
+   (x.korban?`Korban: ${x.korban}\n`:"")+
+   (x.tindakan?`Tindakan: ${x.tindakan}\n`:"")+
+   `BPJS: ${x.bpjsTerdaftar===true?"terdaftar"
+     :x.bpjsTerdaftar===false?"belum terdaftar":"belum diketahui"}`+
+   (peringatanK3(x)?`\n${peringatanK3(x)}`:"");}
 /* beton truk mixer */
 function hitungBetonMixer(data={}){
   const volumeElemen=data.volumeLangsung!=null&&+data.volumeLangsung>0
@@ -2735,12 +3196,13 @@ function vCatatanHarian(){const p=proyek();if(!p)return "";
     .slice().sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal)));
   const edit=daftar.find(x=>x.id===window._editCatatan);
   return `<div class="kartu"><h2>📓 Catatan Harian Proyek</h2>
-  <p class="redup">Cuaca, pekerjaan hari ini, kendala, dan foto. Buat laporan ke owner.</p>
+  <p class="redup">Cuaca, jam hilang karena hujan, pekerjaan hari ini,
+  kendala, dan foto. Buat laporan ke owner.</p>
   <div class="baris-tombol">
    <button class="sekunder" onclick="cetakLaporan('catatan-harian')">🖨 Cetak catatan harian</button>
   </div>
   ${daftar.length?daftar.map(x=>`<div class="kartu-orang">
-    <div class="nama-orang">${fmtTanggalID(x.tanggal)}${x.cuaca?` · cuaca ${esc(x.cuaca)}`:""}</div>
+    <div class="nama-orang">${fmtTanggalID(x.tanggal)}${labelCuacaCatatan(x)?` · cuaca ${esc(labelCuacaCatatan(x))}`:""}</div>
     <div class="besar">Pekerjaan: ${esc(x.pekerjaan)}<br>Kendala: ${esc(x.kendala||"tidak ada")}</div>
     ${x.fotoDataUrl?`<img src="${x.fotoDataUrl}" alt="Foto catatan harian ${fmtTanggalID(x.tanggal)}" loading="lazy" style="width:100%;border-radius:12px;margin-top:8px">`:""}
     <div class="baris-tombol">
@@ -2751,7 +3213,17 @@ function vCatatanHarian(){const p=proyek();if(!p)return "";
   ${internal()?`<details class="lipat" id="formCatatan" ${edit?"open":""}>
    <summary>${edit?"✏️ Ubah catatan harian":"➕ Tambah catatan hari ini"}</summary>
    <label>Tanggal</label><input id="chTanggal" type="date" value="${edit?.tanggal||hariIni()}">
-   <label>Cuaca</label><input id="chCuaca" value="${esc(edit?.cuaca||"")}" placeholder="mis. cerah / hujan siang">
+   <label>Cuaca hari ini</label><select id="chCuaca">
+    ${edit&&!edit.kondisiCuaca&&edit.cuaca
+      ?`<option value="" selected>Teks lama: ${esc(edit.cuaca)} (tetap)</option>`:""}
+    ${KONDISI_CUACA.map(k=>`<option value="${k}" ${(edit?edit.kondisiCuaca===k:k==="cerah")?"selected":""}>${LABEL_CUACA[k]}</option>`).join("")}
+    <option value="__kosong" ${edit&&!edit.kondisiCuaca&&!edit.cuaca?"selected":""}>Tidak dicatat</option>
+   </select>
+   <label>Jam hilang karena hujan (jam, boleh 0)</label>
+   <input id="chJamHilang" type="number" min="0" step="0.5" value="${edit?.jamHilang??0}">
+   <p class="redup">Jam hilang hanya dicatat buat laporan. Bayar atau
+   tidaknya jam hujan ikut kesepakatan proyek — aplikasi tidak
+   memotong upah otomatis.</p>
    <label>Pekerjaan hari ini</label><input id="chPekerjaan" value="${esc(edit?.pekerjaan||"")}" placeholder="mis. cor dak lantai 2">
    <label>Kendala (boleh kosong)</label><input id="chKendala" value="${esc(edit?.kendala||"")}" placeholder="mis. material datang terlambat">
    <label>📷 Foto (boleh kosong)</label><input id="chFoto" type="file" accept="image/*" capture="environment">
@@ -2762,12 +3234,16 @@ window.simpanCatatanUI=async()=>{let foto="";
   const f=$("#chFoto").files[0];
   if(f){try{foto=await kompresFoto(f);}
     catch(e){return toast("Foto gagal diproses: "+e.message);}}
-  const data={tanggal:$("#chTanggal").value,cuaca:$("#chCuaca").value,
+  const data={tanggal:$("#chTanggal").value,
+    kondisiCuaca:$("#chCuaca").value,
+    jamHilang:+$("#chJamHilang").value||0,
     pekerjaan:$("#chPekerjaan").value,kendala:$("#chKendala").value};
   if(foto)data.fotoDataUrl=foto;
-  const hasil=window._editCatatan?editCatatanHarian(window._editCatatan,data)
-    :tambahCatatanHarian(data);
-  if(!hasil)return toast("Isi pekerjaan hari ini dulu");
+  try{
+    const hasil=window._editCatatan?editCatatanHarian(window._editCatatan,data)
+      :tambahCatatanHarian(data);
+    if(!hasil)return toast("Isi pekerjaan hari ini dulu");
+  }catch(e){return toast(e.message);}
   window._editCatatan=null;toast("Catatan harian tersimpan");render();};
 window.hapusCatatanUI=id=>{if(!confirm("Hapus catatan harian ini?"))return;
   hapusCatatanHarian(id);toast("Catatan dihapus");render();};
@@ -2775,6 +3251,269 @@ window.kirimWACatatan=id=>{const x=(S.catatanHarian||[]).find(v=>v.id===id);
   if(!x)return;
   window.open("https://wa.me/?text="+
     encodeURIComponent(teksCatatanHarianWA(x,proyek()?.nama)),"_blank");};
+/* ---------- tampilan modul lapangan v4 ---------- */
+function vInvoiceTermin(){const p=proyek();
+  if(!p||peran()==="tukang")return "";
+  const daftar=(S.invoiceTermin||[]).filter(x=>x.proyekId===p.id)
+    .slice().sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal)));
+  const piutang=piutangTermin(p.id);
+  const edit=daftar.find(x=>x.id===window._editInvoice);
+  return `<div class="kartu"><h2>🧾 Invoice Termin & Piutang</h2>
+  <p class="redup">Tagihan termin ke klien. Yang belum dibayar kelihatan
+  sisa dan telatnya. Owner bisa lihat, mandor/kontraktor yang mengubah.</p>
+  <p class="besar">Total piutang: <strong>${rp(piutang.totalPiutang)}</strong>
+  ${piutang.totalTelat?`<br><span class="merah">⚠️ Sudah telat: <strong>${rp(piutang.totalTelat)}</strong></span>`:""}</p>
+  ${daftar.length?daftar.map(x=>{const sisa=x.nilai-x.dibayar;
+    const telat=sisa>0?Math.max(selisihHari(x.jatuhTempo,hariIni())||0,0):0;
+    return `<div class="kartu-orang">
+    <div class="nama-orang">${esc(x.nomor)} · termin ke-${x.terminKe}
+    ${sisa<=0?'<span class="badge">✅ lunas</span>'
+      :telat?`<span class="badge">⚠️ telat ${telat} hari</span>`
+      :`<span class="badge">${esc(x.status)}</span>`}</div>
+    <div class="besar">Nilai <strong>${rp(x.nilai)}</strong> ·
+    sudah dibayar ${rp(x.dibayar)} · sisa <strong>${rp(sisa)}</strong><br>
+    Tanggal ${fmtTanggalID(x.tanggal)} · jatuh tempo ${fmtTanggalID(x.jatuhTempo)}</div>
+    ${internal()&&sisa>0?`<label>Bayar berapa? (Rp)</label>
+     <input id="invBayar-${x.id}" type="number" inputmode="numeric"
+      placeholder="mis. 10000000">
+     <button class="tombol-besar" onclick="bayarInvoiceUI('${x.id}')">💵 Catat pembayaran</button>`:""}
+    <div class="baris-tombol">
+     <button class="sekunder" onclick="cetakLaporan('invoice','${x.id}')">🖨 Cetak invoice</button>
+     <button class="sekunder" onclick="kirimWAInvoice('${x.id}')">📲 WhatsApp</button>
+     ${internal()?`<button class="sekunder" onclick="window._editInvoice='${x.id}';render();gulirKe('formInvoice')">✏️ Ubah</button>
+     <button class="bahaya" onclick="hapusInvoiceUI('${x.id}')">🗑 Hapus</button>`:""}
+    </div></div>`;}).join("")
+   :'<p class="besar">Belum ada invoice termin.</p>'}
+  ${internal()?`<details class="lipat" id="formInvoice" ${edit?"open":""}>
+   <summary>${edit?"✏️ Ubah invoice":"➕ Buat invoice termin"}</summary>
+   <label>Nomor invoice (kosongkan = nomor otomatis)</label>
+   <input id="invNomor" value="${esc(edit?.nomor||"")}" placeholder="otomatis, mis. INV-001">
+   <label>Termin ke-</label>
+   <input id="invTerminKe" type="number" min="1" value="${edit?.terminKe??(daftar.length+1)}">
+   <label>Nilai invoice (Rp)</label>
+   <input id="invNilai" type="number" inputmode="numeric" value="${edit?.nilai??""}" placeholder="mis. 30000000">
+   <label>Tanggal invoice</label>
+   <input id="invTanggal" type="date" value="${edit?.tanggal||hariIni()}">
+   <label>Jatuh tempo</label>
+   <input id="invJatuhTempo" type="date" value="${edit?.jatuhTempo||tambahHari(hariIni(),7)}">
+   <div class="baris-tombol"><button onclick="simpanInvoiceUI()">${edit?"Simpan perubahan":"➕ Simpan invoice"}</button>
+   ${edit?'<button class="sekunder" onclick="window._editInvoice=null;render()">Batal ubah</button>':""}</div>
+  </details>`:""}</div>`;}
+window.simpanInvoiceUI=()=>{try{
+  const data={nomor:$("#invNomor").value,
+    terminKe:+$("#invTerminKe").value||1,
+    nilai:+$("#invNilai").value||0,tanggal:$("#invTanggal").value,
+    jatuhTempo:$("#invJatuhTempo").value};
+  if(window._editInvoice)editInvoiceTermin(window._editInvoice,data);
+  else tambahInvoiceTermin(data);
+  window._editInvoice=null;toast("Invoice termin tersimpan");render();
+ }catch(e){toast(e.message);}};
+window.bayarInvoiceUI=id=>{try{
+  const jumlah=+document.getElementById("invBayar-"+id)?.value||0;
+  const x=bayarInvoiceTermin(id,jumlah);
+  toast(x.status==="lunas"?`Invoice ${x.nomor} lunas 🎉`
+    :`Pembayaran tercatat, sisa ${rp(x.nilai-x.dibayar)}`);
+  render();}catch(e){toast(e.message);}};
+window.hapusInvoiceUI=id=>{const x=(S.invoiceTermin||[])
+    .find(v=>v.id===id);if(!x)return;
+  if(!confirm(`Hapus invoice ${x.nomor}?`))return;
+  hapusInvoiceTermin(id);toast("Invoice dihapus");render();};
+window.kirimWAInvoice=id=>{const x=(S.invoiceTermin||[])
+    .find(v=>v.id===id);if(!x)return;
+  window.open("https://wa.me/?text="+
+    encodeURIComponent(teksInvoiceWA(x,proyek()?.nama)),"_blank");};
+function vGantunganUpah(){const p=proyek();
+  if(!p||!internal())return "";
+  const r=ringkasanGantungan(p.id);
+  const semua=[...r.ditahan,...r.dilepas];
+  const edit=semua.find(x=>x.id===window._editGantungan);
+  const baris=x=>`<div class="kartu-orang">
+    <div class="nama-orang">${esc(x.namaPekerja)}
+    ${x.status==="dilepas"?'<span class="badge">✅ sudah dilepas</span>'
+      :'<span class="badge">🔒 masih ditahan</span>'}</div>
+    <div class="besar">Gantungan <strong>${rp(x.jumlah)}</strong>
+    ${x.status!=="dilepas"?`· sisa ditahan <strong>${rp(x.sisa)}</strong>`:""}<br>
+    Tanggal ${fmtTanggalID(x.tanggal)} · bisa dilepas mulai
+    <strong>${fmtTanggalID(x.tanggalLepas)}</strong>
+    ${x.tanggalDilepas?`<br>Dilepas ${fmtTanggalID(x.tanggalDilepas)}`:""}
+    ${x.catatan?`<br>${esc(x.catatan)}`:""}</div>
+    ${x.status!=="dilepas"
+      ?`<button class="tombol-besar" onclick="lepasGantunganUI('${x.id}')">🔓 Lepas gantungan ${rp(x.sisa)}</button>`:""}
+    <div class="baris-tombol">
+     <button class="sekunder" onclick="window._editGantungan='${x.id}';render();gulirKe('formGantungan')">✏️ Ubah</button>
+     <button class="bahaya" onclick="hapusGantunganUI('${x.id}')">🗑 Hapus</button>
+    </div></div>`;
+  return `<div class="kartu"><h2>🔒 Gantungan Upah</h2>
+  <p class="redup">Hak upah yang ditahan sementara, ada tanggal lepasnya.
+  Ini <strong>bukan kasbon</strong> dan tidak dicampur ke kasbon.</p>
+  <p class="besar">Total masih ditahan: <strong>${rp(r.totalDitahan)}</strong>
+  ${r.totalDilepas?`<br>Sudah dilepas: ${rp(r.totalDilepas)}`:""}</p>
+  ${r.ditahan.length?`<h3>Masih ditahan</h3>${r.ditahan.map(baris).join("")}`:""}
+  ${r.dilepas.length?`<h3>Sudah dilepas</h3>${r.dilepas.map(baris).join("")}`:""}
+  ${!semua.length?'<p class="besar">Belum ada gantungan upah.</p>':""}
+  <details class="lipat" id="formGantungan" ${edit?"open":""}>
+   <summary>${edit?"✏️ Ubah gantungan":"➕ Catat gantungan upah"}</summary>
+   <label>Pekerja</label><select id="gtPekerja">
+    ${S.pekerja.filter(pekerjaAktif).map(o=>`<option value="${o.id}" ${edit?.pekerjaId===o.id?"selected":""}>${esc(o.nama)} (${esc(labelPekerja(o))})</option>`).join("")}</select>
+   <label>Jumlah ditahan (Rp)</label>
+   <input id="gtJumlah" type="number" inputmode="numeric" value="${edit?.jumlah??""}" placeholder="mis. 1100000">
+   <label>Tanggal gantungan</label>
+   <input id="gtTanggal" type="date" value="${edit?.tanggal||hariIni()}">
+   <label>Tanggal lepas (baru bisa dilepas mulai tanggal ini)</label>
+   <input id="gtTanggalLepas" type="date" value="${edit?.tanggalLepas||tambahHari(hariIni(),30)}">
+   <label>Catatan</label>
+   <input id="gtCatatan" value="${esc(edit?.catatan||"")}" placeholder="mis. hak minggu pertama ditahan">
+   <div class="baris-tombol"><button onclick="simpanGantunganUI()">${edit?"Simpan perubahan":"➕ Simpan gantungan"}</button>
+   ${edit?'<button class="sekunder" onclick="window._editGantungan=null;render()">Batal ubah</button>':""}</div>
+  </details></div>`;}
+window.simpanGantunganUI=()=>{try{
+  const data={pekerjaId:$("#gtPekerja").value,
+    jumlah:+$("#gtJumlah").value||0,tanggal:$("#gtTanggal").value,
+    tanggalLepas:$("#gtTanggalLepas").value,
+    catatan:$("#gtCatatan").value};
+  const hasil=window._editGantungan
+    ?editGantunganUpah(window._editGantungan,data)
+    :tambahGantunganUpah(data);
+  if(!hasil)return toast("Pilih pekerja dulu");
+  window._editGantungan=null;toast("Gantungan upah tersimpan");render();
+ }catch(e){toast(e.message);}};
+window.lepasGantunganUI=id=>{try{
+  const x=lepasGantunganUpah(id);
+  toast(`Gantungan ${namaPekerja(x.pekerjaId)} ${rp(x.jumlah)} sudah dilepas`);
+  render();}catch(e){toast(e.message);}};
+window.hapusGantunganUI=id=>{if(!confirm("Hapus catatan gantungan ini?"))return;
+  hapusGantunganUpah(id);toast("Gantungan dihapus");render();};
+function vCeklistSerahTerima(){const p=proyek();if(!p)return "";
+  const daftar=(S.ceklistSerahTerima||[]).filter(x=>x.proyekId===p.id)
+    .slice().sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal)));
+  const edit=daftar.find(x=>x.id===window._editCeklist);
+  const bidangPilihan=[...Object.keys(CEKLIST_SERAH_TERIMA),
+    ...daftarBidang().filter(b=>!CEKLIST_SERAH_TERIMA[b])];
+  return `<div class="kartu"><h2>✅ Ceklist Serah Terima</h2>
+  <p class="redup">Cek mutu per bidang sebelum serah terima.
+  Siap hanya kalau <strong>semua item lolos</strong>.</p>
+  ${daftar.length?daftar.map(x=>{const n=nilaiCeklist(x.item);
+    return `<div class="kartu-orang">
+    <div class="nama-orang">${esc(labelBidang(x.bidang))}${x.ruangan?` — ${esc(x.ruangan)}`:""}
+    ${n.siap?'<span class="badge">✅ SIAP serah terima</span>'
+      :'<span class="badge">⏳ belum siap</span>'}</div>
+    <div class="besar">${fmtTanggalID(x.tanggal)} ·
+    lolos ${n.lolos.length} · gagal ${n.gagal.length} ·
+    belum dicek ${n.belumDicek.length} dari ${x.item.length} item
+    ${x.catatan?`<br>${esc(x.catatan)}`:""}</div>
+    ${x.item.map(i=>`<div class="riwayat-kartu"><div>
+      ${i.hasil==="lolos"?"✅":i.hasil==="gagal"?"❌":"⬜"}
+      <strong>${esc(i.cek)}</strong> — ${i.hasil==="belum"?"belum dicek":i.hasil}</div>
+      ${internal()?`<div class="baris-tombol">
+       <button class="sekunder" onclick="aturHasilCeklistUI('${x.id}','${i.id}','lolos')">✅ Lolos</button>
+       <button class="sekunder" onclick="aturHasilCeklistUI('${x.id}','${i.id}','gagal')">❌ Gagal</button>
+       <button class="sekunder" onclick="aturHasilCeklistUI('${x.id}','${i.id}','belum')">⬜ Belum</button>
+       <button class="bahaya" onclick="hapusItemCeklistUI('${x.id}','${i.id}')">🗑 Item</button>
+      </div>`:""}</div>`).join("")}
+    ${internal()?`<label>Tambah item cek sendiri</label>
+     <input id="ckItemBaru-${x.id}" placeholder="mis. sudut tidak tajam">
+     <button class="tombol-besar sekunder" onclick="tambahItemCeklistUI('${x.id}')">➕ Tambah item cek</button>`:""}
+    <div class="baris-tombol">
+     <button class="sekunder" onclick="cetakLaporan('ceklist','${x.id}')">🖨 Cetak ceklist</button>
+     <button class="sekunder" onclick="kirimWACeklist('${x.id}')">📲 WhatsApp</button>
+     ${internal()?`<button class="sekunder" onclick="window._editCeklist='${x.id}';render();gulirKe('formCeklist')">✏️ Ubah</button>
+     <button class="bahaya" onclick="hapusCeklistUI('${x.id}')">🗑 Hapus</button>`:""}
+    </div></div>`;}).join("")
+   :'<p class="besar">Belum ada ceklist serah terima.</p>'}
+  ${internal()?`<details class="lipat" id="formCeklist" ${edit?"open":""}>
+   <summary>${edit?"✏️ Ubah ceklist":"➕ Buat ceklist serah terima"}</summary>
+   <label>Bidang pekerjaan</label><select id="ckBidang" ${edit?"disabled":""}>
+    ${bidangPilihan.map(b=>`<option value="${esc(b)}" ${(edit?.bidang||"keramik")===b?"selected":""}>${esc(labelBidang(b))}${CEKLIST_SERAH_TERIMA[b]?" (ada template cek)":" (item cek isi sendiri)"}</option>`).join("")}</select>
+   ${edit?'<p class="redup">Bidang tidak diubah supaya hasil cek tidak hilang. Buat ceklist baru kalau bidangnya beda.</p>':""}
+   <label>Ruangan / area</label>
+   <input id="ckRuangan" value="${esc(edit?.ruangan||"")}" placeholder="mis. kamar mandi lantai 1">
+   <label>Tanggal cek</label>
+   <input id="ckTanggal" type="date" value="${edit?.tanggal||hariIni()}">
+   <label>Catatan (boleh kosong)</label>
+   <input id="ckCatatan" value="${esc(edit?.catatan||"")}">
+   <div class="baris-tombol"><button onclick="simpanCeklistUI()">${edit?"Simpan perubahan":"➕ Buat ceklist"}</button>
+   ${edit?'<button class="sekunder" onclick="window._editCeklist=null;render()">Batal ubah</button>':""}</div>
+  </details>`:""}</div>`;}
+window.simpanCeklistUI=()=>{
+  const data={ruangan:$("#ckRuangan").value,
+    tanggal:$("#ckTanggal").value,catatan:$("#ckCatatan").value};
+  if(window._editCeklist)editCeklistSerahTerima(window._editCeklist,data);
+  else tambahCeklistSerahTerima({bidang:$("#ckBidang").value,...data});
+  window._editCeklist=null;toast("Ceklist serah terima tersimpan");render();};
+window.aturHasilCeklistUI=(id,itemId,hasil)=>{
+  const x=aturHasilItemCeklist(id,itemId,hasil);
+  if(x)toast(nilaiCeklist(x.item).siap
+    ?"Semua lolos — SIAP serah terima 🎉":"Hasil cek tersimpan");
+  render();};
+window.tambahItemCeklistUI=id=>{try{
+  const cek=document.getElementById("ckItemBaru-"+id)?.value||"";
+  if(!tambahItemCeklist(id,cek))return toast("Isi item ceknya dulu");
+  toast("Item cek ditambah");render();}catch(e){toast(e.message);}};
+window.hapusItemCeklistUI=(id,itemId)=>{
+  if(!confirm("Hapus item cek ini?"))return;
+  hapusItemCeklist(id,itemId);toast("Item cek dihapus");render();};
+window.hapusCeklistUI=id=>{if(!confirm("Hapus ceklist ini?"))return;
+  hapusCeklistSerahTerima(id);toast("Ceklist dihapus");render();};
+window.kirimWACeklist=id=>{const x=(S.ceklistSerahTerima||[])
+    .find(v=>v.id===id);if(!x)return;
+  window.open("https://wa.me/?text="+
+    encodeURIComponent(teksCeklistWA(x,proyek()?.nama)),"_blank");};
+function vCatatanK3(){const p=proyek();
+  if(!p||peran()==="tukang")return "";
+  const daftar=(S.catatanK3||[]).filter(x=>x.proyekId===p.id)
+    .slice().sort((a,b)=>String(b.tanggal).localeCompare(String(a.tanggal)));
+  const edit=daftar.find(x=>x.id===window._editK3);
+  return `<div class="kartu"><h2>⛑️ Catatan K3 / Kecelakaan</h2>
+  <p class="redup">Kejadian, korban, tindakan, dan status BPJS.
+  Owner bisa lihat, mandor/kontraktor yang mengubah.</p>
+  ${daftar.length?daftar.map(x=>`<div class="kartu-orang">
+    <div class="nama-orang">${fmtTanggalID(x.tanggal)} — ${esc(x.kejadian)}</div>
+    <div class="besar">${x.korban?`Korban: ${esc(x.korban)}<br>`:""}
+    ${x.tindakan?`Tindakan: ${esc(x.tindakan)}<br>`:""}
+    BPJS: <strong>${x.bpjsTerdaftar===true?"terdaftar"
+      :x.bpjsTerdaftar===false?"belum terdaftar":"belum diketahui"}</strong>
+    ${peringatanK3(x)?`<br><span class="merah"><strong>${esc(peringatanK3(x))}</strong></span>`:""}</div>
+    <div class="baris-tombol">
+     <button class="sekunder" onclick="kirimWAK3('${x.id}')">📲 WhatsApp</button>
+     ${internal()?`<button class="sekunder" onclick="window._editK3='${x.id}';render();gulirKe('formK3')">✏️ Ubah</button>
+     <button class="bahaya" onclick="hapusK3UI('${x.id}')">🗑 Hapus</button>`:""}
+    </div></div>`).join("")
+   :'<p class="besar">Belum ada catatan K3. Semoga tetap aman 🙏</p>'}
+  ${internal()?`<details class="lipat" id="formK3" ${edit?"open":""}>
+   <summary>${edit?"✏️ Ubah catatan K3":"➕ Catat kejadian K3"}</summary>
+   <label>Tanggal kejadian</label>
+   <input id="k3Tanggal" type="date" value="${edit?.tanggal||hariIni()}">
+   <label>Kejadian</label>
+   <input id="k3Kejadian" value="${esc(edit?.kejadian||"")}" placeholder="mis. terjatuh dari tangga">
+   <label>Korban (boleh kosong kalau tidak ada)</label>
+   <input id="k3Korban" value="${esc(edit?.korban||"")}">
+   <label>Tindakan</label>
+   <input id="k3Tindakan" value="${esc(edit?.tindakan||"")}" placeholder="mis. dibawa ke klinik">
+   <label>Korban terdaftar BPJS Jakon?</label><select id="k3Bpjs">
+    <option value="" ${edit?.bpjsTerdaftar==null?"selected":""}>Belum diketahui</option>
+    <option value="ya" ${edit?.bpjsTerdaftar===true?"selected":""}>Ya, terdaftar</option>
+    <option value="belum" ${edit?.bpjsTerdaftar===false?"selected":""}>Belum terdaftar</option>
+   </select>
+   <div class="baris-tombol"><button onclick="simpanK3UI()">${edit?"Simpan perubahan":"➕ Simpan catatan K3"}</button>
+   ${edit?'<button class="sekunder" onclick="window._editK3=null;render()">Batal ubah</button>':""}</div>
+  </details>`:""}</div>`;}
+window.simpanK3UI=()=>{try{
+  const bpjs=$("#k3Bpjs").value;
+  const data={tanggal:$("#k3Tanggal").value,
+    kejadian:$("#k3Kejadian").value,korban:$("#k3Korban").value,
+    tindakan:$("#k3Tindakan").value,
+    bpjsTerdaftar:bpjs==="ya"?true:bpjs==="belum"?false:null};
+  const x=window._editK3?editCatatanK3(window._editK3,data)
+    :tambahCatatanK3(data);
+  window._editK3=null;
+  toast(peringatanK3(x)||"Catatan K3 tersimpan");render();
+ }catch(e){toast(e.message);}};
+window.hapusK3UI=id=>{if(!confirm("Hapus catatan K3 ini?"))return;
+  hapusCatatanK3(id);toast("Catatan K3 dihapus");render();};
+window.kirimWAK3=id=>{const x=(S.catatanK3||[]).find(v=>v.id===id);
+  if(!x)return;
+  window.open("https://wa.me/?text="+
+    encodeURIComponent(teksK3WA(x,proyek()?.nama)),"_blank");};
 function vAlat(){const p=proyek();if(!p)return "";
   const daftar=(S.alat||[]).slice()
     .sort((a,b)=>a.nama.localeCompare(b.nama));
@@ -4833,7 +5572,12 @@ window.gabungSinkronUI=()=>{
     +`${hasil.totalLewat} dilewati (sudah ada)`:"Gabung gagal");
   render();};
 
-function vRabRap(){const p=proyek();const items=S.rab.filter(r=>r.proyekId===p.id);
+function vRabRap(){const p=proyek();
+  if(!p)return `<h1>RAB / RAP</h1><div class="kartu">
+   <p class="besar">Belum ada proyek. Buat proyek dulu di Beranda,
+   baru RAB/RAP bisa diisi.</p>
+   <button class="tombol-besar" onclick="keView('dashboard')">🏠 Ke Beranda, buat proyek</button></div>`;
+  const items=S.rab.filter(r=>r.proyekId===p.id);
   const rab=bangunRAB(items,p.overheadPct,p.profitPct,p.ppnPct);
   const banding=bandingRABRAP(items,S.rap.filter(r=>r.proyekId===p.id));
   const editRab=items.find(i=>i.id===window._editRab);
@@ -4925,6 +5669,17 @@ window.tambahRAP=()=>{const item=S.rab.find(r=>r.id===$("#rapItem").value);if(!i
   toast("RAP tersimpan");render();};
 
 function vLainnya(){const p=proyek();
+  if(!p)return `<h1>Lainnya</h1><div class="kartu">
+   <p class="besar">Belum ada proyek. Buat proyek dulu di Beranda,
+   baru stok, invoice, dan catatan lain bisa diisi.</p>
+   <button class="tombol-besar" onclick="keView('dashboard')">🏠 Ke Beranda, buat proyek</button></div>
+   ${vTampilanPanduan()}
+   <div class="kartu"><h2>Data: ekspor / impor / demo</h2>
+   <button class="kecil" onclick="eksporJSON()">⬇️ Ekspor JSON</button>
+   <label>Impor JSON</label><input id="imporFile" type="file" accept="application/json">
+   <button class="kecil sekunder" onclick="imporJSON()">⬆️ Impor</button>
+   <button class="tombol-besar bahaya" onclick="hapusDemo()">🗑 Hapus data demo saja (data buatanmu tetap aman)</button>
+   ${vSinkron()}</div>`;
   const bahanTerdaftar=S.material.filter(m=>!m.terhapus);
   const stokPer=bahanTerdaftar.map(m=>({m,stok:stokSekarang(p.id,m.id)}));
   const editMaterialUI=bahanTerdaftar.find(m=>m.id===window._editMaterial);
@@ -4934,7 +5689,8 @@ function vLainnya(){const p=proyek();
     .slice().sort((a,b)=>String(b.tanggal||"").localeCompare(String(a.tanggal||"")));
   const editKasUI=daftarKas.find(k=>k.id===window._editKas);
   return `<h1>Lainnya</h1>${pilihanProyek()}
-  ${vRequestMaterial()}${vKontrak()}${vHargaToko()}${vJadwalKerja()}
+  ${vRequestMaterial()}${vKontrak()}${vInvoiceTermin()}${vGantunganUpah()}
+  ${vCeklistSerahTerima()}${vCatatanK3()}${vHargaToko()}${vJadwalKerja()}
   ${vCatatanHarian()}${vAlat()}
   <div class="kartu"><h2>Material & stok proyek</h2>
   ${stokPer.length?stokPer.map(({m,stok})=>{const riwayatHarga=riwayatHargaMaterial(m.id,p.id);
@@ -5073,7 +5829,7 @@ function vLainnya(){const p=proyek();
   <button class="kecil" onclick="eksporJSON()">⬇️ Ekspor JSON</button>
   <label>Impor JSON</label><input id="imporFile" type="file" accept="application/json">
   <button class="kecil sekunder" onclick="imporJSON()">⬆️ Impor</button>
-  <button class="kecil sekunder" onclick="hapusDemo()">Hapus data demo, mulai kosong</button>
+  <button class="tombol-besar bahaya" onclick="hapusDemo()">🗑 Hapus data demo saja (data buatanmu tetap aman)</button>
   ${vSinkron()}</div>`;}
 /* request material: minta -> setujui/tolak -> PO -> barang datang
    masuk stok. Tombol besar, bahasa lapangan, status selalu kelihatan. */
@@ -5283,19 +6039,28 @@ window.eksporJSON=()=>{const blob=new Blob([JSON.stringify(S,null,2)],{type:"app
   a.download="bangunku-backup-"+hariIni()+".json";a.click();URL.revokeObjectURL(a.href);};
 window.imporJSON=async()=>{const f=$("#imporFile").files[0];if(!f)return toast("Pilih file JSON dulu");
   try{const data=JSON.parse(await f.text());if(!data.proyek)throw new Error("bukan backup BangunKu");
-   S={...stateKosong(),...data};proyekAktif=S.proyek[0]?.id||null;simpan();toast("Impor berhasil");render();}
+   S={...stateKosong(),...data};migrasiLapanganV4(S);proyekAktif=S.proyek[0]?.id||null;simpan();toast("Impor berhasil");render();}
   catch(e){toast("Impor gagal: "+e.message);}};
-window.hapusDemo=()=>{if(!confirm("Hapus SEMUA data lokal dan mulai kosong?"))return;
-  S=stateKosong();proyekAktif=null;simpan();toast("Data dikosongkan");render();};
+window.hapusDemo=()=>{
+  if(!confirm("Hapus data demo saja?\n\nProyek demo dan semua catatan di dalamnya akan dihapus.\nProyek, pekerja, dan data lain buatanmu TIDAK dihapus.\n\nLanjut hapus demo?"))return;
+  const hasil=hapusDataDemo();
+  if(!hasil.adaDemo)return toast("Tidak ada data demo — data buatanmu tidak diubah");
+  toast(`Data demo terhapus (${hasil.dihapus} catatan). Data buatanmu tetap aman`);
+  if(!proyek())view="dashboard";
+  render();};
 
+let _viewTerakhir=null;
 function render(){terapkanTampilan();const app=$("#app");
+  const gantiMenu=_viewTerakhir!==view;
+  const posisiScroll=gantiMenu?0:(window.scrollY||0);
+  _viewTerakhir=view;
   app.innerHTML={dashboard:vDashboard,absen:vAbsen,bayar:vBayar,kalkulator:vKalkulator,
     rabrap:vRabRap,lainnya:vLainnya}[view]();
   ikatPilihanProyek();if(view==="kalkulator")isiInputKalkulator();
   const ft=$("#ftJenis");if(ft)ft.onchange=()=>{$("#ftInput").innerHTML=inputFoto(ft.value);};
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("aktif",b.dataset.view===view));
   segarkanPemilihPeran();
-  window.scrollTo?.(0,0);}
+  try{window.scrollTo?.(0,posisiScroll);}catch(e){}}
 document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{view=b.dataset.view;render();});
 function segarkanPemilihPeran(){
   try{
