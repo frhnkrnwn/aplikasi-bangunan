@@ -2,7 +2,7 @@
 /* BangunKu PWA static (GitHub Pages): data lokal IndexedDB (fallback localStorage),
    ekspor/impor JSON. Rumus kalkulator/RAB/RAP = port persis mesin Choukowee
    rab_rap_engine.py (tugas 66) supaya angka client = angka backend. Harga
-   awal ASUMSI (di Drive tidak ada dokumen harga), bisa diubah di Harga Global. */
+   awal ASUMSI (di Drive tidak ada dokumen harga), bisa diubah di Katalog Harga Indonesia. */
 const $ = (s, el=document) => el.querySelector(s);
 const rp = n => "Rp" + Math.round(n).toLocaleString("id-ID");
 const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
@@ -13,14 +13,65 @@ function seninDari(tgl){ const d=new Date(tgl+"T00:00:00"); const geser=(d.getDa
 function tambahHari(tgl,n){ const d=new Date(tgl+"T00:00:00"); d.setDate(d.getDate()+n); return fmtTgl(d); }
 function toast(pesan){ const t=$("#toast"); t.textContent=pesan; t.classList.add("tampil"); setTimeout(()=>t.classList.remove("tampil"),2600); }
 
-/* ---------- harga global (ASUMSI, sama dengan mesin Choukowee) ---------- */
-const HARGA_AWAL = {bata_merah:850,semen_sak:65000,pasir:260000,split:320000,board_gypsum:88000,
-hollow_4m:48000,sekrup_gypsum:350,compound:18000,lis_gypsum:12000,panel_pvc:55000,lis_pvc:10000,
-kabel_nym_2x15:12000,kabel_nym_3x25:18000,conduit:8000,fitting_lampu:25000,saklar:18000,
-stopkontak:28000,dos:6000,mcb:65000,box_mcb:45000,kanal_c_6m:130000,reng_6m:45000,sekrup_baja:800,
-genteng_metal:75000,upah_pasang_bata:35000,upah_plester:20000,upah_acian:10000,upah_cor:120000,
-upah_plafon_gypsum:45000,upah_plafon_pvc:40000,upah_titik_lampu:85000,upah_titik_stopkontak:95000,
-upah_baja_ringan:60000,upah_tukang_harian:160000,upah_kenek_harian:110000};
+/* ---------- katalog harga Indonesia: patokan tengah riset pasar Jabodetabek 12 Des 2026
+   (RISET-UKURAN-HARGA-MATERIAL-2026-12-12.md) — rentang pasar, BUKAN harga
+   mati; ubah di menu Katalog Harga Indonesia sesuai toko/daerahmu. ---------- */
+const HARGA_AWAL = {bata_merah:650,batako:3000,hebel_10:7300,hebel_15:11000,
+semen_sak:70000,pasir:300000,split:300000,board_gypsum:70000,
+hollow_4m:20000,sekrup_gypsum:350,compound:6500,lis_gypsum:12000,panel_pvc:60000,lis_pvc:10000,
+kabel_nym_2x15:14000,kabel_nym_3x25:26000,conduit:4000,fitting_lampu:5000,saklar:20000,
+stopkontak:20000,dos:5000,mcb:50000,box_mcb:45000,kanal_c_6m:100000,reng_6m:40000,sekrup_baja:800,
+genteng_metal:43000,cat_tembok_kg:41000,plamir_kg:18000,keramik_dus:135000,
+upah_pasang_bata:55000,upah_plester:20000,upah_acian:10000,upah_cor:120000,
+upah_plafon_gypsum:65000,upah_plafon_pvc:65000,upah_titik_lampu:100000,upah_titik_stopkontak:100000,
+upah_baja_ringan:60000,upah_cat:28000,upah_tukang_harian:190000,upah_kenek_harian:140000};
+/* label, satuan, rentang pasar, sumber — tampil di menu Katalog Harga Indonesia */
+const HARGA_INFO = {
+ bata_merah:["Bata merah","bh","Rp450–1.100/bh (median survei DKI Rp650)","Survei DCKTRP DKI 2026"],
+ batako:["Batako press 40×20×10","bh","Rp2.500–3.500/bh","Supplier Jakarta, riset 12 Des 2026"],
+ hebel_10:["Hebel 60×20×10 cm","bh","±Rp7.300/bh (Rp550–750rb/m³)","Survei DKI 2026"],
+ hebel_15:["Hebel 60×20×15 cm","bh","±Rp11.000/bh (turunan per m³)","Riset 12 Des 2026"],
+ semen_sak:["Semen sak 50 kg","sak","Rp59–105rb; median DKI ±75rb, DO ±55–73rb","Survei DKI + marketplace Des 2026"],
+ pasir:["Pasir pasang/beton","m³","Truk Rp200–350rb/m³; eceran DKI Rp500–525rb/m³","Survei DKI + supplier truk 2026"],
+ split:["Split/kerikil cor","m³","Truk ±255rb/m³; eceran DKI median 600rb/m³","Survei DKI + supplier 2026"],
+ board_gypsum:["Board gypsum 120×240×9mm","lembar","Rp50–85rb/lembar","Marketplace Jabodetabek Des 2026"],
+ hollow_4m:["Hollow plafon 4 m","batang","2×4 Rp13–16rb; 4×4 Rp16–20rb (4 m)","Listing Bogor 2026"],
+ sekrup_gypsum:["Sekrup gypsum","pcs","Belum terverifikasi eceran Jabodetabek","ASUMSI lama"],
+ compound:["Compound gypsum","kg","Sak 20 kg Rp80–180rb (Rp4–9rb/kg)","Riset 12 Des 2026"],
+ lis_gypsum:["Lis gypsum","m","±Rp8–17rb/m","Riset 12 Des 2026"],
+ panel_pvc:["Panel PVC 20cm×4m","lembar","Rp40–95rb/batang","Riset 12 Des 2026"],
+ lis_pvc:["Lis PVC","m","±Rp8rb/m material","Riset 12 Des 2026"],
+ kabel_nym_2x15:["Kabel NYM 2×1,5","m","Roll 50 m Rp679–950rb (±14–19rb/m)","Jabodetabek Des 2026"],
+ kabel_nym_3x25:["Kabel NYM 3×2,5","m","Roll 50 m Rp1,30–1,65 jt (±26–33rb/m)","Jabodetabek Des 2026"],
+ conduit:["Pipa conduit Ø20","m","Batang 3–4 m Rp10–15rb","Riset 12 Des 2026"],
+ fitting_lampu:["Fitting lampu E27","pcs","Rp3–10rb/pcs","Riset 12 Des 2026"],
+ saklar:["Saklar inbow","pcs","Triple Rp26,5–30rb","Jabodetabek Des 2026"],
+ stopkontak:["Stopkontak inbow","pcs","Broco ±Rp19,5rb","Jabodetabek Des 2026"],
+ dos:["Inbow dos","pcs","±Rp5rb/pcs","Jabodetabek Des 2026"],
+ mcb:["MCB 1P","pcs","Broco Rp40–44rb; Schneider Rp55rb+","Riset 12 Des 2026"],
+ box_mcb:["Box MCB","pcs","Rp29–120rb","Riset 12 Des 2026"],
+ kanal_c_6m:["Kanal C75 0,75×6m","batang","Rp84–136rb; median DKI Rp100rb","Survei DKI 2026"],
+ reng_6m:["Reng baja ringan 6m","batang","0,40: Rp33–45rb; 0,45: Rp40–60rb","Riset 12 Des 2026"],
+ sekrup_baja:["Sekrup baja ringan","pcs","Belum terverifikasi eceran","ASUMSI lama"],
+ genteng_metal:["Genteng metal pasir","m²","Survei DKI Rp43rb/m²","Survei DKI 2026"],
+ cat_tembok_kg:["Cat tembok interior","kg","Median DKI Rp41.250/kg; 25 kg Rp770rb–1,26jt","Survei DKI 2026"],
+ plamir_kg:["Plamir tembok","kg","5 kg Rp85–96rb (Rp17–19rb/kg)","Listing Des 2026"],
+ keramik_dus:["Keramik 60×60 per dus","dus","Rp90–180rb/dus 1,44 m²","Riset 12 Des 2026"],
+ upah_pasang_bata:["Upah pasang bata","m²","Borongan bata Rp50–75rb/m²","Bekasi/Jabodetabek 2026"],
+ upah_plester:["Upah plester","m²/sisi","Plester+aci borongan Rp45–85rb/m²","Bekasi/Jabodetabek 2026"],
+ upah_acian:["Upah acian","m²/sisi","Lihat plester+aci","Bekasi/Jabodetabek 2026"],
+ upah_cor:["Upah cor beton","m³","Belum ada patokan riset","ASUMSI lama"],
+ upah_plafon_gypsum:["Upah plafon gypsum","m²","Borongan Rp50–85rb/m²","Bekasi/Jabodetabek 2026"],
+ upah_plafon_pvc:["Upah plafon PVC","m²","Terpasang+material PVC Rp150–275rb/m²","Riset 12 Des 2026"],
+ upah_titik_lampu:["Upah titik lampu","titik","Borongan titik listrik Rp50–150rb","Bekasi/Jabodetabek 2026"],
+ upah_titik_stopkontak:["Upah titik stopkontak","titik","Borongan titik listrik Rp50–150rb","Bekasi/Jabodetabek 2026"],
+ upah_baja_ringan:["Upah baja ringan","m²","Paket terpasang rangka+penutup Rp210–310rb/m²","Riset 12 Des 2026"],
+ upah_cat:["Upah pengecatan","m²","Borongan cat interior Rp18–40rb/m²","Bekasi/Jabodetabek 2026"],
+ upah_tukang_harian:["Upah tukang harian","hari","Tukang batu Rp160–220rb/hari","Jabodetabek 2026"],
+ upah_kenek_harian:["Upah kenek harian","hari","Kenek Rp120–160rb/hari","Jabodetabek 2026"]};
+const HARGA_UNIT_DINDING={"bata_merah_1/2":"bata_merah","bata_merah_1":"bata_merah",
+ "bata_merah_1\u00bd":"bata_merah","batako_10":"batako","batako_15":"batako",
+ "hebel_10":"hebel_10","hebel_15":"hebel_15","omni":"bata_merah"};
 const rupiah100 = x => Math.floor(x/100+0.5)*100, rupiah1000 = x => Math.floor(x/1000+0.5)*1000;
 const ceilSak = kg => Math.ceil(kg/50);
 let H = {}; const harga = k => H[k] ?? HARGA_AWAL[k];
@@ -56,7 +107,7 @@ const KALKULATOR = {
    const semenKg=semenSpesi*p.luas_m2+6.24*p.luas_m2*sisi+3.25*p.luas_m2*sisi,sak=ceilSak(semenKg);
    const pasir=pasirSpesi*p.luas_m2+0.024*p.luas_m2*sisi;
    return hasil(`Dinding ${namaUnit} + plester + acian`,"m2",p.luas_m2,[
-   [namaUnit,unitBeli,"bh",unitBeli*harga("bata_merah"),`${unitM2} bh/m² + wastage 5% (tabel SNI video)`,unitTeoritis,"bh"],
+   [namaUnit,unitBeli,"bh",unitBeli*harga(HARGA_UNIT_DINDING[jenis]||"bata_merah"),`${unitM2} bh/m² + wastage 5% (tabel SNI video)`,unitTeoritis,"bh"],
    ["Semen (pasang+plester+acian)",sak,"sak",sak*harga("semen_sak"),`${semenKg.toFixed(2)} kg → ${sak} sak`,semenKg,"kg"],
    ["Pasir",+pasir.toFixed(2),"m3",rupiah100(pasir*harga("pasir")),"pasang + plester (contoh video)",pasir,"m3"]],
    rupiah100(p.luas_m2*harga("upah_pasang_bata"))+rupiah100(p.luas_m2*sisi*harga("upah_plester"))+rupiah100(p.luas_m2*sisi*harga("upah_acian")),
@@ -110,6 +161,24 @@ const KALKULATOR = {
    return hasil(`Keramik/granit ${ukuran} cm`,"m2",p.luas_m2,[
    [`Keramik ${ukuran}`,dus,"dus",dus*hargaDus,`${keping} keping/dus, ${m2Dus.toFixed(2)} m²/dus, wastage ${wastage*100}%`,p.luas_m2*(1+wastage),"m2"]],
    0,"keping/dus video surveytopografi; harga/dus & upah TIDAK ada di mesin — isi harga dus sendiri, upah belum termasuk");}},
+ pengecatan:{nama:"Pengecatan tembok",keahlian:["cat"],
+  input:[["luas_m2","Luas dinding dicat (m²)","number"],["lapis","Jumlah lapis","number"],
+         ["daya_sebar","Daya sebar (m²/kg/lapis)","select",[["10","10 m²/kg"],["11","11 m²/kg"],["12","12 m²/kg"]]],
+         ["plamir","Pakai plamir?","select",[["ya","Ya"],["tidak","Tidak"]]],
+         ["plamir_kg_m2","Plamir (kg/m², asumsi)","number"],
+         ["upah_m2","Upah borongan (Rp/m², kosong = katalog harga Indonesia)","number"]],
+  hitung(p){const lapis=p.lapis||2,daya=+p.daya_sebar||11;
+   const catKg=p.luas_m2*lapis/daya,beliKg=Math.ceil(catKg);
+   let sisa=beliKg;const kemasan=[];
+   [20,5,1].forEach(k=>{const n=Math.floor(sisa/k);if(n){kemasan.push(`${n}×${k}kg`);sisa-=n*k;}});
+   const bahan=[["Cat tembok",beliKg,"kg",beliKg*harga("cat_tembok_kg"),
+     `${p.luas_m2} m² × ${lapis} lapis ÷ ${daya} m²/kg = ${catKg.toFixed(2)} kg → beli ${kemasan.join(" + ")}`,+catKg.toFixed(2),"kg"]];
+   if(p.plamir!=="tidak"){const plamirKg=(p.plamir_kg_m2||0.15)*p.luas_m2,beliPlamir=Math.ceil(plamirKg);
+     bahan.push(["Plamir tembok",beliPlamir,"kg",beliPlamir*harga("plamir_kg"),
+       `${p.plamir_kg_m2||0.15} kg/m² (ASUMSI, bisa diubah)`,+plamirKg.toFixed(2),"kg"]);}
+   const upahM2=p.upah_m2||harga("upah_cat");
+   return hasil("Pengecatan tembok","m2",p.luas_m2,bahan,rupiah100(p.luas_m2*upahM2),
+    "daya sebar cat 10–12 m²/kg/lapis (Vinilex/Avitex, riset 12 Des 2026); harga cat median survei DKI Rp41.250/kg; upah borongan cat Rp18–40rb/m²");}},
  pondasi:{nama:"Pondasi batu kali",keahlian:["batu"],
   input:[["panjang_m","Panjang pondasi (m)","number"],["lebar_atas","Lebar atas (m)","number"],
          ["lebar_bawah","Lebar bawah (m)","number"],["tinggi","Tinggi (m)","number"],
@@ -155,9 +224,14 @@ function bandingRABRAP(rabItems,rapItems){
 
 /* ---------- state lokal ---------- */
 let S=null, view="dashboard", proyekAktif=null, hasilKalkulator=null;
-const TARIF_TEMPLATE_AWAL={plafon:180000,listrik:200000,batu:180000,kayu:190000,besi:190000,
- keramik:190000,cat:170000,plumbing:190000,atap:200000,las:200000,ac:200000,kenek:130000};
-function stateKosong(){return {versi:2,harga:{...HARGA_AWAL},tarifTemplate:{...TARIF_TEMPLATE_AWAL},
+/* patokan tengah upah Jabodetabek riset 12 Des 2026 (rentang di README) */
+const TARIF_TEMPLATE_AWAL={plafon:220000,listrik:230000,batu:190000,kayu:195000,besi:175000,
+ keramik:225000,cat:190000,plumbing:230000,atap:200000,las:200000,ac:200000,kenek:140000,mandor:325000};
+const TARIF_INFO={plafon:"Rp180–260rb",listrik:"Rp180–280rb",batu:"sipil Rp160–220rb",
+ kayu:"Rp170–220rb",besi:"Rp150–200rb",keramik:"Rp180–270rb",cat:"Rp150–230rb",
+ plumbing:"Rp180–280rb",atap:"spesialis ±Rp180–280rb",las:"spesialis ±Rp180–280rb",
+ ac:"spesialis ±Rp180–280rb",kenek:"Rp120–160rb",mandor:"Rp250–400rb"};
+function stateKosong(){return {versi:3,ruangan:[],foto:[],harga:{...HARGA_AWAL},tarifTemplate:{...TARIF_TEMPLATE_AWAL},
   belanjaDicek:{},proyek:[],pekerja:[],absen:[],kasbon:[],
   periode:[],rab:[],rap:[],material:[],stok:[],progres:[],kas:[],termin:[],vendor:[],
   dokumen:[],jadwal:[],borongan:[],demo:false};}
@@ -186,7 +260,15 @@ function seedDemo(){ const s=stateKosong(); s.demo=true;
   s.progres.push({id:uid(),proyekId:pid,tanggal:tambahHari(senin,5),item:"Plafon ruang tamu",persen:60,cuaca:"cerah",kendala:"",foto:[]});
   s.termin.push({id:uid(),proyekId:pid,nama:"Termin 1 (DP 30%)",persen:30,jumlah:75000000,status:"lunas"});
   s.kas.push({id:uid(),proyekId:pid,tanggal:senin,jenis:"masuk",jumlah:75000000,keterangan:"DP demo"});
+  s.ruangan=ruanganDemo(pid);
   return s;}
+function ruanganDemo(pid){return [
+ {id:uid(),proyekId:pid,nama:"Ruang tamu (demo)",panjang:4,lebar:3,tinggi:3,
+  pintu:1,jendela:1,lebarPintu:0.9,tinggiPintu:2.1,lebarJendela:1.2,tinggiJendela:1.2,
+  jenisDinding:"hebel_10",ukuranKeramik:"60x60",hargaDus:0},
+ {id:uid(),proyekId:pid,nama:"Kamar (demo)",panjang:3,lebar:3,tinggi:3,
+  pintu:1,jendela:1,lebarPintu:0.9,tinggiPintu:2.1,lebarJendela:1.2,tinggiJendela:1.2,
+  jenisDinding:"hebel_10",ukuranKeramik:"60x60",hargaDus:0}];}
 /* IndexedDB key-value, fallback localStorage */
 const idb={db:null,
  buka(){return new Promise(res=>{try{const r=indexedDB.open("bangunku",1);
@@ -195,10 +277,15 @@ const idb={db:null,
  get(k){return new Promise(res=>{if(!idb.db)return res(localStorage.getItem(k));
    const q=idb.db.transaction("kv").objectStore("kv").get(k);
    q.onsuccess=()=>res(q.result??localStorage.getItem(k));q.onerror=()=>res(localStorage.getItem(k));})},
- set(k,v){localStorage.setItem(k,v);if(idb.db)idb.db.transaction("kv","readwrite").objectStore("kv").put(v,k);}};
+ set(k,v){try{localStorage.setItem(k,v);}catch(e){/* kuota penuh (foto) — IndexedDB tetap simpan */}
+   if(idb.db)idb.db.transaction("kv","readwrite").objectStore("kv").put(v,k);}};
 async function muatState(){ await idb.buka(); const mentah=await idb.get("bangunku-state");
   S=mentah?{...stateKosong(),...JSON.parse(mentah)}:seedDemo();
   S.tarifTemplate={...TARIF_TEMPLATE_AWAL,...(S.tarifTemplate||{})}; S.belanjaDicek=S.belanjaDicek||{};
+  S.ruangan=S.ruangan||[]; S.foto=S.foto||[];
+  S.harga={...HARGA_AWAL,...(S.harga||{})};
+  if(S.demo){S.harga={...HARGA_AWAL};S.tarifTemplate={...TARIF_TEMPLATE_AWAL};
+    if(!S.ruangan.length&&S.proyek[0])S.ruangan=ruanganDemo(S.proyek[0].id);}
   H=S.harga; proyekAktif=S.proyek[0]?.id||null; simpan(); }
 function simpan(){ H=S.harga; idb.set("bangunku-state",JSON.stringify(S)); }
 const peran=()=>$("#pilihPeran").value;
@@ -278,7 +365,7 @@ function vAbsen(){if(peran()==="owner")return `<h1>Absen</h1><p>Absen & upah ada
    <label>Lembur (jam)</label><input id="abLembur" type="number" step="0.5" value="0">
    <button onclick="tambahAbsen()">Simpan absen</button>
    <h2>Tambah pekerja</h2><label>Nama</label><input id="pkNama">
-   <label>Keahlian</label><select id="pkKeahlian">${["plafon","listrik","batu","kayu","besi","keramik","cat","plumbing","atap","las","ac","kenek"].map(k=>`<option>${k}</option>`).join("")}</select>
+   <label>Keahlian</label><select id="pkKeahlian">${["plafon","listrik","batu","kayu","besi","keramik","cat","plumbing","atap","las","ac","kenek","mandor"].map(k=>`<option>${k}</option>`).join("")}</select>
    <label>Tarif harian (Rp, kosong = template keahlian)</label><input id="pkTarif" type="number"><label>Tarif lembur/jam (Rp, kosong = otomatis 1,5× tarif/7 jam)</label><input id="pkLembur" type="number">
    <button class="sekunder" onclick="tambahPekerja()">Simpan pekerja</button></div>`:""}
   <div class="kartu">${tabel(["Tanggal","Pekerja","Status","Lembur"],daftar.map(a=>
@@ -401,7 +488,9 @@ function vKalkulator(){const [jenisPeran,keahlian]=peran().split(":");
    ${daftar.map(([k,v])=>`<option value="${k}" ${k===(window._klJenis||daftar[0][0])?"selected":""}>${v.nama}</option>`).join("")}</select>
    <div id="klInput"></div><button onclick="jalankanKalkulator()">Hitung</button>
    <div id="klHasil">${hasilKalkulator?tabelHasilKalkulator(hasilKalkulator):""}</div></div>
-  <p class="redup">Harga bahan/upah dari Harga Global (menu Lainnya). Angka awal berlabel ASUMSI — ubah sesuai harga daerahmu.</p>${vKonverter()}`;}
+  <p class="redup">Harga dari Katalog Harga Indonesia (menu Lainnya): patokan tengah riset pasar Indonesia
+  (Jabodetabek, 12 Des 2026), rentang + sumber tampil di sana — ubah sesuai tokomu.</p>
+  ${vDenah()}${vKonverter()}`;}
 function tabelHasilKalkulator(h){return `<h2>${esc(h.pekerjaan)} — ${h.volume} ${h.satuan}</h2>
   ${tabel(["Bahan","Teoritis","Beli kemasan","Biaya","Rumus"],h.bahan.map(b=>
    `<tr><td>${esc(b[0])}</td><td>${b[5]!=null?`${(+b[5]).toLocaleString("id-ID",{maximumFractionDigits:2})} ${esc(b[6]||b[2])}`:"-"}</td><td>${b[1]} ${esc(b[2])}</td><td class="kanan">${rp(b[3])}</td><td class="redup">${esc(b[4])}</td></tr>`).join(""))}
@@ -416,10 +505,10 @@ window.kalkulatorKeRAB=()=>{if(!hasilKalkulator)return;const h=hasilKalkulator;
    satuan:h.satuan,volume:h.volume,total:h.total,sumber:h.sumber,
    bahan:h.bahan,material:h.material,upah:h.upah});simpan();toast("Masuk RAB + daftar belanja");};
 const NILAI_AWAL_INPUT={sisi_plester:2,lebar_atas:0.30,lebar_bawah:0.70,tinggi:0.80,harga_m3:854250,
- wastage_pct:0.05,jarak_x_mm:150,jarak_y_mm:200,lapis:1,tebal_cm:12};
+ wastage_pct:0.05,lapis:2,plamir_kg_m2:0.15,jarak_x_mm:150,jarak_y_mm:200,lapis:1,tebal_cm:12};
 function isiInputKalkulator(){const el=$("#klJenis");if(!el)return;const jenis=el.value;window._klJenis=jenis;
   $("#klInput").innerHTML=KALKULATOR[jenis].input.map(([k,label,tipe,opsi])=>tipe==="select"
-   ?`<label>${label}</label><select id="kl_${k}">${opsi.map(([v,t])=>`<option value="${v}" ${String(v)===(k==="ukuran"?"60x60":k==="dia_x_mm"?"10":k==="dia_y_mm"?"8":"")?"selected":""}>${t}</option>`).join("")}</select>`
+   ?`<label>${label}</label><select id="kl_${k}">${opsi.map(([v,t])=>`<option value="${v}" ${String(v)===(k==="ukuran"?"60x60":k==="dia_x_mm"?"10":k==="dia_y_mm"?"8":k==="daya_sebar"?"11":k==="plamir"?"ya":"")?"selected":""}>${t}</option>`).join("")}</select>`
    :`<label>${label}</label><input id="kl_${k}" type="number" step="any" value="${NILAI_AWAL_INPUT[k]??""}">`).join("");}
 function paramsKalkulator(jenis){const params={};
   KALKULATOR[jenis].input.forEach(([k,,tipe])=>{const el=$("#kl_"+k);
@@ -456,9 +545,10 @@ window.konversiSatuan=()=>{const kat=$("#stKat").value,nilai=parseFloat($("#stNi
 /* ---------- daftar belanja gabungan (P0 riset) ---------- */
 const KEMASAN_BELI={ // satuan beli -> [isi per kemasan dalam satuan teoritis, satuan teoritis]
  "sak":[50,"kg"],"lembar":[1,"lembar"],"batang":null,"dus":[1,"dus"],"bh":[1,"bh"],"pcs":[1,"pcs"]};
-function daftarBelanja(proyekId){
+function daftarBelanja(proyekId){return daftarBelanjaItems(S.rab.filter(r=>r.proyekId===proyekId));}
+function daftarBelanjaItems(items){
   const gabung={};let tanpaBahan=0;
-  S.rab.filter(r=>r.proyekId===proyekId).forEach(item=>{
+  items.forEach(item=>{
     if(!item.bahan||!item.bahan.length){tanpaBahan++;return;}
     item.bahan.forEach(b=>{let [nama,beli,satuanBeli,biaya,,teoritis,satuanTeoritis]=b;
       if(nama.startsWith("Semen"))nama="Semen"; // semen bata+beton gabung satu baris
@@ -502,6 +592,156 @@ window.kirimWABelanja=()=>window.open("https://wa.me/?text="+encodeURIComponent(
 window.cetakBelanja=()=>{const w=window.open("","_blank");if(!w)return toast("Popup diblokir browser");
   w.document.write(`<title>Daftar belanja</title><pre style="font-family:sans-serif;font-size:16px">${esc(teksBelanja())}</pre>`);
   w.document.close();w.focus();w.print();};
+
+
+/* ---------- denah ruangan manual -> material -> biaya (Farhan 07:47) ---------- */
+function hitungRuangan(r){
+  const lantai=+(r.panjang*r.lebar).toFixed(2),keliling=2*(r.panjang+r.lebar);
+  const bukaan=(r.pintu||0)*(r.lebarPintu||0.9)*(r.tinggiPintu||2.1)
+    +(r.jendela||0)*(r.lebarJendela||1.2)*(r.tinggiJendela||1.2);
+  const dindingKotor=keliling*r.tinggi,dindingBersih=+Math.max(0,dindingKotor-bukaan).toFixed(2);
+  const items=[
+    KALKULATOR.dinding_bata.hitung({luas_m2:dindingBersih,jenis:r.jenisDinding||"hebel_10",sisi_plester:2}),
+    KALKULATOR.plafon_gypsum.hitung({luas_m2:lantai,keliling_m:keliling}),
+    KALKULATOR.keramik.hitung({luas_m2:lantai,ukuran:r.ukuranKeramik||"60x60",
+      wastage_pct:0.05,harga_dus:r.hargaDus||harga("keramik_dus")}),
+    KALKULATOR.pengecatan.hitung({luas_m2:dindingBersih,lapis:2,daya_sebar:"11",plamir:"ya"})];
+  items.forEach(i=>i.pekerjaan=`${r.nama} — ${i.pekerjaan}`);
+  return {ruangan:r,lantai,keliling,bukaan:+bukaan.toFixed(2),
+    dindingKotor:+dindingKotor.toFixed(2),dindingBersih,plafon:lantai,items,
+    material:items.reduce((x,i)=>x+i.material,0),upah:items.reduce((x,i)=>x+i.upah,0),
+    total:items.reduce((x,i)=>x+i.total,0)};}
+function gabunganDenah(proyekId){
+  const hasil=S.ruangan.filter(r=>r.proyekId===proyekId).map(hitungRuangan);
+  const items=hasil.flatMap(h=>h.items);
+  return {hasil,items,belanja:daftarBelanjaItems(items),
+    lantai:+hasil.reduce((x,h)=>x+h.lantai,0).toFixed(2),
+    dindingBersih:+hasil.reduce((x,h)=>x+h.dindingBersih,0).toFixed(2),
+    material:hasil.reduce((x,h)=>x+h.material,0),upah:hasil.reduce((x,h)=>x+h.upah,0),
+    total:hasil.reduce((x,h)=>x+h.total,0)};}
+function vDenah(){const g=gabunganDenah(proyekAktif),edit=S.ruangan.find(r=>r.id===window._editRuangan);
+  const fotoDenah=S.foto.filter(f=>f.proyekId===proyekAktif&&f.jenis==="denah");
+  const v=(k,d)=>edit?edit[k]:d;
+  return `<div class="kartu"><h2>Denah Ruangan → Material → Biaya</h2>
+  <p class="redup">Isi ukuran ruangan (cek meteran), aplikasi hitung dinding, plafon,
+  keramik, cat per ruangan lalu gabung jadi daftar belanja. Foto denah di samping
+  buat acuan — ukuran tetap kamu yang konfirmasi.</p>
+  <div class="denah-wrap"><div class="denah-form">
+  <label>Nama ruangan</label><input id="dnNama" value="${esc(v("nama",""))}" placeholder="mis. Ruang tamu">
+  <label>Panjang (m)</label><input id="dnPanjang" type="number" step="any" value="${v("panjang","")}">
+  <label>Lebar (m)</label><input id="dnLebar" type="number" step="any" value="${v("lebar","")}">
+  <label>Tinggi dinding (m)</label><input id="dnTinggi" type="number" step="any" value="${v("tinggi",3)}">
+  <label>Jumlah pintu</label><input id="dnPintu" type="number" value="${v("pintu",1)}">
+  <label>Ukuran pintu lebar×tinggi (m)</label>
+  <input id="dnLebarPintu" type="number" step="any" value="${v("lebarPintu",0.9)}">
+  <input id="dnTinggiPintu" type="number" step="any" value="${v("tinggiPintu",2.1)}">
+  <label>Jumlah jendela</label><input id="dnJendela" type="number" value="${v("jendela",1)}">
+  <label>Ukuran jendela lebar×tinggi (m)</label>
+  <input id="dnLebarJendela" type="number" step="any" value="${v("lebarJendela",1.2)}">
+  <input id="dnTinggiJendela" type="number" step="any" value="${v("tinggiJendela",1.2)}">
+  <label>Jenis dinding</label><select id="dnJenis">${Object.entries(JENIS_DINDING)
+    .map(([k,val])=>`<option value="${k}" ${k===v("jenisDinding","hebel_10")?"selected":""}>${val[3]}</option>`).join("")}</select>
+  <label>Ukuran keramik (cm)</label><select id="dnKeramik">${Object.keys(KERAMIK_DUS)
+    .map(k=>`<option ${k===v("ukuranKeramik","60x60")?"selected":""}>${k}</option>`).join("")}</select>
+  <label>Harga keramik/dus (Rp, kosong = katalog harga Indonesia)</label>
+  <input id="dnHargaDus" type="number" value="${v("hargaDus","")||""}">
+  <button onclick="simpanRuangan()">${edit?"Simpan perubahan ruangan":"Tambah ruangan"}</button>
+  ${edit?'<button class="sekunder" onclick="window._editRuangan=null;render()">Batal edit</button>':""}
+  </div><div class="denah-foto"><strong>Foto denah (acuan ukur)</strong>
+  ${fotoDenah.length?fotoDenah.map(f=>`<figure><img src="${f.dataUrl}" alt="Foto denah ${esc(f.nama)}">
+    <figcaption>${esc(f.nama)} · ${f.tanggal}
+    <button class="kecil sekunder" onclick="hapusFoto('${f.id}')">Hapus</button></figcaption></figure>`).join("")
+    :'<p class="redup">Belum ada foto denah proyek ini.</p>'}
+  ${inputFoto("denah")}</div></div>
+  ${g.hasil.map(h=>`<h3>${esc(h.ruangan.nama)}</h3>
+   <p class="redup">Lantai/plafon ${h.lantai} m² · keliling ${h.keliling} m ·
+   dinding kotor ${h.dindingKotor} m² − bukaan ${h.bukaan} m² = <strong>bersih ${h.dindingBersih} m²</strong></p>
+   ${tabel(["Pekerjaan","Volume","Material",...(peran()==="owner"?[]:["Upah"]),"Total"],
+     h.items.map(i=>`<tr><td>${esc(i.pekerjaan)}</td><td>${i.volume} ${esc(i.satuan)}</td>
+      <td class="kanan">${rp(i.material)}</td>${peran()==="owner"?"":`<td class="kanan">${rp(i.upah)}</td>`}
+      <td class="kanan"><strong>${rp(i.total)}</strong></td></tr>`).join(""))}
+   <p>Total ruangan <strong>${rp(h.total)}</strong>
+   ${internal()?`<button class="kecil sekunder" onclick="editRuangan('${h.ruangan.id}')">Edit</button>
+   <button class="kecil sekunder" onclick="hapusRuangan('${h.ruangan.id}')">Hapus</button>`:""}</p>`).join("")}
+  ${g.hasil.length?`<h3>Gabungan ${g.hasil.length} ruangan</h3>
+   <p>Lantai total ${g.lantai} m² · dinding bersih ${g.dindingBersih} m² ·
+   material ${rp(g.material)}${peran()==="owner"?"":` · upah ${rp(g.upah)}`} ·
+   <strong>total ${rp(g.total)}</strong></p>
+   ${tabel(["Bahan","Kebutuhan teoritis","Beli kemasan","Biaya"],
+     g.belanja.baris.map(b=>`<tr><td>${esc(b.nama)}</td>
+      <td>${b.teoritis.toLocaleString("id-ID")} ${esc(b.satuanTeoritis)}</td>
+      <td><strong>${b.beli.toLocaleString("id-ID")} ${esc(b.satuanBeli)}</strong></td>
+      <td class="kanan">${rp(b.biaya)}</td></tr>`).join(""))}
+   <p><strong>Total belanja material denah: ${rp(g.belanja.totalBiaya)}</strong></p>
+   ${internal()?`<button onclick="denahKeRAB()">Masukkan gabungan denah ke RAB</button>
+   <button class="sekunder" onclick="kirimWADenah()">Kirim ringkasan via WhatsApp</button>`:""}`:""}
+  </div>`;}
+window.simpanRuangan=()=>{const r={id:window._editRuangan||uid(),proyekId:proyekAktif,
+   nama:$("#dnNama").value.trim()||"Ruangan",panjang:+$("#dnPanjang").value||0,
+   lebar:+$("#dnLebar").value||0,tinggi:+$("#dnTinggi").value||3,
+   pintu:+$("#dnPintu").value||0,jendela:+$("#dnJendela").value||0,
+   lebarPintu:+$("#dnLebarPintu").value||0.9,tinggiPintu:+$("#dnTinggiPintu").value||2.1,
+   lebarJendela:+$("#dnLebarJendela").value||1.2,tinggiJendela:+$("#dnTinggiJendela").value||1.2,
+   jenisDinding:$("#dnJenis").value,ukuranKeramik:$("#dnKeramik").value,
+   hargaDus:+$("#dnHargaDus").value||0};
+  if(r.panjang<=0||r.lebar<=0)return toast("Panjang & lebar ruangan wajib > 0");
+  const i=S.ruangan.findIndex(x=>x.id===r.id);
+  if(i>=0)S.ruangan[i]=r;else S.ruangan.push(r);
+  window._editRuangan=null;simpan();toast("Ruangan tersimpan");render();};
+window.editRuangan=id=>{window._editRuangan=id;render();};
+window.hapusRuangan=id=>{S.ruangan=S.ruangan.filter(r=>r.id!==id);
+  if(window._editRuangan===id)window._editRuangan=null;
+  simpan();toast("Ruangan dihapus");render();};
+window.denahKeRAB=()=>{const g=gabunganDenah(proyekAktif);if(!g.items.length)return;
+  g.items.forEach(i=>S.rab.push({id:uid(),proyekId:proyekAktif,kategori:"finishing",
+   pekerjaan:i.pekerjaan,satuan:i.satuan,volume:i.volume,total:i.total,sumber:i.sumber,
+   bahan:i.bahan,material:i.material,upah:i.upah}));
+  simpan();toast(`${g.items.length} item denah masuk RAB + daftar belanja`);};
+window.kirimWADenah=()=>{const g=gabunganDenah(proyekAktif);
+  const teks=`Denah ${proyek().nama} — ${g.hasil.length} ruangan\n`+
+   g.hasil.map(h=>`- ${h.ruangan.nama}: lantai ${h.lantai} m², dinding bersih ${h.dindingBersih} m², total ${rp(h.total)}`).join("\n")+
+   `\nBelanja material: ${rp(g.belanja.totalBiaya)}\nTotal material+upah: ${rp(g.total)}`;
+  window.open("https://wa.me/?text="+encodeURIComponent(teks),"_blank");};
+
+/* ---------- kamera / foto lokal (Farhan 07:47) ---------- */
+function hitungDimensiFoto(w,h,maks=1280){const skala=Math.min(1,maks/Math.max(w,h));
+  return {lebar:Math.round(w*skala),tinggi:Math.round(h*skala)};}
+function inputFoto(jenis){return `<label>📷 Foto ${jenis} pakai kamera</label>
+  <input type="file" accept="image/*" capture="environment" onchange="tambahFoto(this,'${jenis}')">
+  <label>🖼️ Atau pilih dari galeri</label>
+  <input type="file" accept="image/*" onchange="tambahFoto(this,'${jenis}')">
+  <p class="redup">Foto dikecilkan maks 1280px, tersimpan lokal di HP ini (IndexedDB),
+  tidak diunggah ke mana pun.</p>`;}
+window.tambahFoto=async(input,jenis)=>{const f=input.files[0];if(!f)return;
+  try{const dataUrl=await kompresFoto(f);
+   S.foto.push({id:uid(),proyekId:proyekAktif,jenis,nama:f.name||("foto-"+jenis),
+    tanggal:hariIni(),dataUrl});
+   simpan();toast("Foto tersimpan lokal");render();}
+  catch(e){toast("Foto gagal diproses: "+e.message);}};
+function kompresFoto(file){return new Promise((resolve,reject)=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{try{const d=hitungDimensiFoto(img.naturalWidth,img.naturalHeight);
+    const c=document.createElement("canvas");c.width=d.lebar;c.height=d.tinggi;
+    c.getContext("2d").drawImage(img,0,0,d.lebar,d.tinggi);
+    URL.revokeObjectURL(url);resolve(c.toDataURL("image/jpeg",0.82));}
+   catch(e){reject(e);}};
+  img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("gambar tidak terbaca"));};
+  img.src=url;});}
+window.hapusFoto=id=>{S.foto=S.foto.filter(f=>f.id!==id);simpan();toast("Foto dihapus");render();};
+function vGaleriFoto(){const daftar=S.foto.filter(f=>f.proyekId===proyekAktif);
+  return `<div class="kartu"><h2>Galeri foto proyek (kamera)</h2>
+  <label>Jenis foto</label><select id="ftJenis">
+   <option value="progres">Progres lapangan</option><option value="denah">Denah</option>
+   <option value="nota">Nota material / bukti transfer</option></select>
+  <div id="ftInput">${inputFoto("progres")}</div>
+  <p class="redup">Ganti jenis di atas sebelum ambil foto; foto denah juga tampil
+  di modul Denah Ruangan (tab Hitung) buat acuan ukur.</p>
+  ${daftar.length?`<div class="galeri">${daftar.slice().reverse().map(f=>`<figure>
+    <img src="${f.dataUrl}" alt="Foto ${esc(f.jenis)} ${esc(f.nama)}" loading="lazy">
+    <figcaption><strong>${esc(f.jenis)}</strong> · ${esc(f.nama)}<br>${f.tanggal}
+    <button class="kecil sekunder" onclick="hapusFoto('${f.id}')">Hapus</button></figcaption>
+    </figure>`).join("")}</div>`:'<p class="redup">Belum ada foto proyek ini.</p>'}
+  </div>`;}
 
 function vRabRap(){const p=proyek();const items=S.rab.filter(r=>r.proyekId===p.id);
   const rab=bangunRAB(items,p.overheadPct,p.profitPct,p.ppnPct);
@@ -549,12 +789,20 @@ function vLainnya(){const p=proyek();
   <label>Jumlah kas (Rp)</label><input id="ksJumlah" type="number"><label>Keterangan</label><input id="ksKet">
   <button class="kecil sekunder" onclick="tambahKas()">Simpan kas</button>`:""}</div>
   <div class="kartu"><h2>Tarif template per keahlian (Rp/hari)</h2>
-  <p class="redup">Default saat tambah pekerja; tarif per orang tetap bisa beda (override). Awalnya ASUMSI modul lapangan.</p>
-  ${Object.keys(TARIF_TEMPLATE_AWAL).map(k=>`<label>${k}</label><input data-tarif="${k}" type="number" value="${S.tarifTemplate[k]??TARIF_TEMPLATE_AWAL[k]}" ${internal()?"":"disabled"}>`).join("")}
+  <p class="redup">Default saat tambah pekerja; tarif per orang tetap bisa beda (override).
+  Nilai awal patokan tengah upah Indonesia — Jabodetabek, riset 12 Des 2026, Rupiah/hari.</p>
+  ${Object.keys(TARIF_TEMPLATE_AWAL).map(k=>`<label>${k} — pasar ${TARIF_INFO[k]||""}/hari</label><input data-tarif="${k}" type="number" value="${S.tarifTemplate[k]??TARIF_TEMPLATE_AWAL[k]}" ${internal()?"":"disabled"}>`).join("")}
   ${internal()?'<button onclick="simpanTarifTemplate()">Simpan tarif template</button>':""}</div>
-  <div class="kartu"><h2>Harga global</h2><p class="redup">Sekali ubah, semua kalkulator ikut. Awalnya ASUMSI.</p>
-  ${Object.keys(HARGA_AWAL).map(k=>`<label>${k}</label><input data-harga="${k}" type="number" value="${S.harga[k]??HARGA_AWAL[k]}" ${internal()?"":"disabled"}>`).join("")}
-  ${internal()?'<button onclick="simpanHarga()">Simpan harga global</button>':""}</div>
+  <div class="kartu"><h2>Katalog Harga Indonesia — Jabodetabek, Rupiah</h2>
+  <p class="redup">Sekali ubah, semua kalkulator ikut. Nilai awal = patokan tengah
+  riset pasar Indonesia 12 Des 2026 (Jabodetabek sebagai awal); rentang pasar + sumber + tanggal di bawah tiap harga. Bukan harga negara lain/USD. Harga toko
+  daerahmu bisa beda jauh (eceran vs partai/DO) — sesuaikan.</p>
+  ${Object.keys(HARGA_AWAL).map(k=>{const info=HARGA_INFO[k]||[k,"","",""];
+   return `<label>${esc(info[0])} (Rp/${esc(info[1])})</label>
+   <input data-harga="${k}" type="number" value="${S.harga[k]??HARGA_AWAL[k]}" ${internal()?"":"disabled"}>
+   <p class="redup">Pasar: ${esc(info[2])} · ${esc(info[3])}</p>`;}).join("")}
+  ${internal()?'<button onclick="simpanHarga()">Simpan katalog harga Indonesia</button>':""}</div>
+  ${vGaleriFoto()}
   <div class="kartu"><h2>Data: ekspor / impor / demo</h2>
   <p class="redup">Data tersimpan lokal di HP ini (IndexedDB). Ekspor JSON buat backup/pindah HP. Mode static GitHub Pages — sinkron server menyusul.</p>
   <button class="kecil" onclick="eksporJSON()">⬇️ Ekspor JSON</button>
@@ -575,7 +823,7 @@ window.tambahKas=()=>{S.kas.push({id:uid(),proyekId:proyekAktif,tanggal:hariIni(
 window.simpanTarifTemplate=()=>{document.querySelectorAll("[data-tarif]").forEach(el=>S.tarifTemplate[el.dataset.tarif]=+el.value||0);
   simpan();toast("Tarif template tersimpan");};
 window.simpanHarga=()=>{document.querySelectorAll("[data-harga]").forEach(el=>S.harga[el.dataset.harga]=+el.value||0);
-  simpan();toast("Harga global tersimpan, kalkulator ikut berubah");};
+  simpan();toast("Katalog harga Indonesia tersimpan, kalkulator ikut berubah");};
 window.eksporJSON=()=>{const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download="bangunku-backup-"+hariIni()+".json";a.click();URL.revokeObjectURL(a.href);};
@@ -590,6 +838,7 @@ function render(){const app=$("#app");
   app.innerHTML={dashboard:vDashboard,absen:vAbsen,bayar:vBayar,kalkulator:vKalkulator,
     rabrap:vRabRap,lainnya:vLainnya}[view]();
   ikatPilihanProyek();if(view==="kalkulator")isiInputKalkulator();
+  const ft=$("#ftJenis");if(ft)ft.onchange=()=>{$("#ftInput").innerHTML=inputFoto(ft.value);};
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("aktif",b.dataset.view===view));
   window.scrollTo(0,0);}
 document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{view=b.dataset.view;render();});
