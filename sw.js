@@ -1,5 +1,5 @@
 // Service worker BangunKu — app shell precache, cache-first (pola pwa-craftsman)
-const CACHE = "bangunku-v7";
+const CACHE = "bangunku-v8";
 const SHELL = ["./", "index.html", "app.js", "style.css", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
