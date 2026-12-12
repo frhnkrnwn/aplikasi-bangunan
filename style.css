@@ -109,3 +109,8 @@ details summary{min-height:56px;font-size:19px;font-weight:700;cursor:pointer;pa
  #areaCetak h1{font-size:24px}#areaCetak h2{font-size:20px;margin-top:18px}
  #areaCetak table{font-size:16px}
 }
+
+#bidangTukangWrap{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+#bidangTukangWrap[hidden]{display:none}
+#bidangTukangWrap input{min-height:56px;border-radius:10px;border:0;padding:0 10px;font-size:18px}
+#tambahBidangHeader{min-height:56px}
