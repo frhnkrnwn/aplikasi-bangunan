@@ -26,3 +26,5 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;b
 .denah-foto img,.galeri img{width:100%;height:auto;border-radius:12px;border:1px solid var(--garis)}
 .galeri{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 figcaption{font-size:13px;color:var(--redup);margin-top:6px}
+
+.peringatan{color:#b45309;font-weight:600}
