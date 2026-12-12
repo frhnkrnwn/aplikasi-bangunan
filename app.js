@@ -512,6 +512,74 @@ const BIDANG_LIST=["listrik","plafon","batu","keramik","cat","plumbing","kayu",
 const LABEL_BIDANG={batu:"sipil/batu",ac:"AC",umum:"umum"};
 const TINGKAT_LIST=["kenek","tukang","kepala","mandor"];
 const LABEL_TINGKAT={kenek:"Kenek",tukang:"Tukang",kepala:"Kepala tukang",mandor:"Mandor"};
+/* Peran hanya 4 (koreksi Farhan 15:06): Mandor, Kontraktor, Tukang,
+   Owner/Klien. Tukang pilih bidangnya sendiri — bidang bawaan atau
+   bidang custom ketik sendiri, tersimpan dan bisa dipakai pekerja,
+   tarif, dan pemilih kalkulator. Peran lama "tukang:plafon/listrik"
+   dimigrasi jadi Tukang + bidang itu. */
+const PERAN_LIST=["mandor","kontraktor","tukang","owner"];
+function slugBidang(nama){
+  return String(nama||"").trim().toLowerCase()
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");}
+function daftarBidangCustom(){
+  return (typeof S!=="undefined"&&S&&Array.isArray(S.bidangCustom))
+    ?S.bidangCustom:[];}
+function daftarBidang(){
+  const hasil=[...BIDANG_LIST];
+  daftarBidangCustom().forEach(b=>{
+    if(b&&b.id&&!hasil.includes(b.id))hasil.push(b.id);});
+  return hasil;}
+function bidangValid(b){return daftarBidang().includes(b);}
+function labelBidang(b){
+  if(LABEL_BIDANG[b])return LABEL_BIDANG[b];
+  const custom=daftarBidangCustom().find(x=>x.id===b);
+  return custom?custom.nama:(b||"umum");}
+function tambahBidangCustom(nama){
+  nama=String(nama||"").trim();
+  const id=slugBidang(nama);
+  if(!id)return null;
+  if(BIDANG_LIST.includes(id))return {id,nama:labelBidang(id),bawaan:true};
+  S.bidangCustom=Array.isArray(S.bidangCustom)?S.bidangCustom:[];
+  const ada=S.bidangCustom.find(b=>b.id===id);
+  if(ada)return ada;
+  const baru={id,nama};
+  S.bidangCustom.push(baru);
+  // tarif umum bidang custom: ikut patokan umum, bisa diubah di katalog
+  S.tarifTemplate=S.tarifTemplate||buatTarifTemplateAwal();
+  TINGKAT_LIST.forEach(t=>{
+    if(S.tarifTemplate[id+":"+t]==null)
+      S.tarifTemplate[id+":"+t]=tarifTemplateUntuk("umum",t);});
+  if(S.tarifTemplate[id]==null)
+    S.tarifTemplate[id]=S.tarifTemplate[id+":tukang"];
+  simpan();return baru;}
+function hapusBidangCustom(id){
+  if(BIDANG_LIST.includes(id))return false;
+  const dipakai=(S.pekerja||[]).some(o=>(o.kombinasi||[])
+      .some(k=>k.bidang===id)||o.bidang===id)
+    ||S.peranSaya?.bidangTukang===id;
+  if(dipakai)return false; // jangan yatimkan pekerja/peran yang memakai
+  const n=(S.bidangCustom||[]).length;
+  S.bidangCustom=(S.bidangCustom||[]).filter(b=>b.id!==id);
+  if(S.bidangCustom.length!==n)simpan();
+  return S.bidangCustom.length!==n;}
+function migrasiPeranLama(nilai){
+  // "tukang:plafon" -> {peran:"tukang",bidangTukang:"plafon"} dst.
+  if(nilai&&typeof nilai==="object"){
+    const peran=PERAN_LIST.includes(nilai.peran)?nilai.peran:"mandor";
+    return {peran,bidangTukang:nilai.bidangTukang||"plafon"};}
+  const teks=String(nilai||"mandor");
+  if(teks.startsWith("tukang:")){
+    const bidang=teks.slice("tukang:".length)||"plafon";
+    return {peran:"tukang",bidangTukang:bidang};}
+  return {peran:PERAN_LIST.includes(teks)?teks:"mandor",
+    bidangTukang:"plafon"};}
+function aturPeranSaya(peran,bidangTukang){
+  const hasil=migrasiPeranLama(
+    peran==="tukang"&&bidangTukang?`tukang:${bidangTukang}`:peran);
+  if(bidangTukang)hasil.bidangTukang=bidangTukang;
+  S.peranSaya=hasil;simpan();return hasil;}
+function bidangTukangSaya(){
+  return (typeof S!=="undefined"&&S?.peranSaya?.bidangTukang)||"plafon";}
 const TARIF_TUKANG_AWAL={plafon:220000,listrik:230000,batu:190000,kayu:195000,besi:175000,
  keramik:225000,cat:190000,plumbing:230000,atap:200000,las:200000,ac:200000,umum:175000};
 const TARIF_INFO={plafon:"Rp180–260rb",listrik:"Rp180–280rb",batu:"sipil Rp160–220rb",
@@ -529,7 +597,7 @@ function buatTarifTemplateAwal(){const t={};
   t.kenek=140000;t.mandor=325000;return t;}
 const TARIF_TEMPLATE_AWAL=buatTarifTemplateAwal();
 function bidangDariKeahlian(k){if(k==="sipil")return "batu";
-  if(k==="kenek"||k==="mandor"||!BIDANG_LIST.includes(k))return "umum";return k;}
+  if(k==="kenek"||k==="mandor"||!bidangValid(k))return "umum";return k;}
 function tingkatDariKeahlian(k){return k==="kenek"?"kenek":k==="mandor"?"mandor":"tukang";}
 /* Multi-bidang: satu orang bisa punya beberapa kombinasi bidang+tingkat
    (mis. kenek listrik + tukang plafon), tiap kombinasi tarif sendiri:
@@ -540,7 +608,7 @@ function tingkatDariKeahlian(k){return k==="kenek"?"kenek":k==="mandor"?"mandor"
 const BPJS_IURAN_AWAL=36800; // ASUMSI iuran BPJS Ketenagakerjaan/bulan, bisa diubah
 function normalisasiKombinasi(k,org){
   k=k&&typeof k==="object"?k:{};
-  const bidang=BIDANG_LIST.includes(k.bidang)?k.bidang:"umum";
+  const bidang=bidangValid(k.bidang)?k.bidang:"umum";
   const tingkat=TINGKAT_LIST.includes(k.tingkat)?k.tingkat:"tukang";
   const override=k.tarifOverride!=null?!!k.tarifOverride
     :(k.tarifHarian!=null&&+k.tarifHarian>0);
@@ -550,7 +618,7 @@ function normalisasiKombinasi(k,org){
     tarifOverride:override,tarifLembur:Math.max(0,+k.tarifLembur||0)};}
 function normalisasiPekerja(org){if(!org)return org;
   const lama=org.keahlian||"umum";
-  org.bidang=BIDANG_LIST.includes(org.bidang)?org.bidang:bidangDariKeahlian(lama);
+  org.bidang=bidangValid(org.bidang)?org.bidang:bidangDariKeahlian(lama);
   org.tingkat=TINGKAT_LIST.includes(org.tingkat)?org.tingkat:tingkatDariKeahlian(lama);
   if(!Array.isArray(org.kombinasi)||!org.kombinasi.length)
     org.kombinasi=[{id:uid(),bidang:org.bidang,tingkat:org.tingkat,
@@ -613,7 +681,7 @@ function potonganBPJS(org){
   if(!org)return 0;normalisasiPekerja(org);
   return org.bpjsTerdaftar&&org.bpjsPotongAktif?org.bpjsIuran:0;}
 function labelBidangTingkat(bidang,tingkat){
-  const b=LABEL_BIDANG[bidang]||bidang||"umum",t=LABEL_TINGKAT[tingkat]||"Tukang";
+  const b=labelBidang(bidang),t=LABEL_TINGKAT[tingkat]||"Tukang";
   if(tingkat==="mandor"&&bidang==="umum")return "Mandor";
   if(tingkat==="kenek"&&bidang==="umum")return "Kenek umum";
   return `${t} ${b}`;}
@@ -635,12 +703,15 @@ function tarifTemplateUntuk(bidang,tingkat,template){
   if(tingkat==="tukang"&&t[bidang]!=null)return +t[bidang]||0;
   if(bidang==="umum"&&tingkat==="kenek"&&t.kenek!=null)return +t.kenek||0;
   if(bidang==="umum"&&tingkat==="mandor"&&t.mandor!=null)return +t.mandor||0;
-  return TARIF_TEMPLATE_AWAL[kunci]||0;}
+  if(TARIF_TEMPLATE_AWAL[kunci]!=null)return TARIF_TEMPLATE_AWAL[kunci];
+  return TARIF_TEMPLATE_AWAL["umum:"+tingkat]||0;}
 function migrasiTarifTemplate(lama){const t={...buatTarifTemplateAwal()};
   if(lama&&typeof lama==="object"){
     BIDANG_LIST.forEach(b=>{if(lama[b]!=null){t[b]=+lama[b]||0;
       if(lama[b+":tukang"]==null)t[b+":tukang"]=+lama[b]||0;}});
     Object.keys(t).forEach(k=>{if(lama[k]!=null)t[k]=+lama[k]||0;});
+    Object.keys(lama).forEach(k=>{if(k.includes(":")&&t[k]==null)
+      t[k]=+lama[k]||0;}); // tarif bidang custom jangan hilang
     if(lama.kenek!=null&&lama["umum:kenek"]==null)t["umum:kenek"]=+lama.kenek||0;
     if(lama.mandor!=null&&lama["umum:mandor"]==null)t["umum:mandor"]=+lama.mandor||0;
     t.kenek=t["umum:kenek"];t.mandor=t["umum:mandor"];}
@@ -668,7 +739,8 @@ function stateKosong(){return {versi:4,ruangan:[],foto:[],harga:{...HARGA_AWAL},
   hargaJasa:HARGA_JASA_AWAL.map(j=>({...j})),skemaTermin:{...SKEMA_TERMIN_AWAL},
   estimasiCepat:{...ESTIMASI_AWAL},punchList:[],intakeLahan:[],galianTimbunan:[],
   tarifBorong:TARIF_BORONG_AWAL.map(t=>({...t})),setoranBorong:[],gpsTerakhir:null,
-  requestMaterial:[],
+  requestMaterial:[],nota:[],kalibrasiDenah:{},bidangCustom:[],
+  peranSaya:{peran:"mandor",bidangTukang:"plafon"},
   belanjaDicek:{},proyek:[],pekerja:[],absen:[],kasbon:[],
   periode:[],rab:[],rap:[],material:[],stok:[],progres:[],kas:[],termin:[],vendor:[],
   dokumen:[],jadwal:[],borongan:[],demo:false};}
@@ -766,6 +838,9 @@ async function muatState(){ await idb.buka(); const mentah=await idb.get("bangun
   S.ruangan=S.ruangan||[]; S.foto=S.foto||[]; S.punchList=S.punchList||[];
   S.intakeLahan=S.intakeLahan||[]; S.galianTimbunan=S.galianTimbunan||[];
   S.requestMaterial=S.requestMaterial||[];
+  S.nota=S.nota||[]; S.kalibrasiDenah=S.kalibrasiDenah||{};
+  S.bidangCustom=S.bidangCustom||[];
+  S.peranSaya=migrasiPeranLama(S.peranSaya||S.peran||"mandor");
   S.stok=S.stok||[]; // gerakan lama tanpa pemasok/surat jalan/harga tetap terbaca
   if(!S.tarifBorong||!S.tarifBorong.length)S.tarifBorong=TARIF_BORONG_AWAL.map(t=>({...t}));
   S.setoranBorong=S.setoranBorong||[]; S.gpsTerakhir=S.gpsTerakhir||null;
@@ -779,7 +854,8 @@ async function muatState(){ await idb.buka(); const mentah=await idb.get("bangun
     if(!S.ruangan.length&&S.proyek[0])S.ruangan=ruanganDemo(S.proyek[0].id);}
   H=S.harga; proyekAktif=S.proyek[0]?.id||null; simpan(); }
 function simpan(){ H=S.harga; idb.set("bangunku-state",JSON.stringify(S)); }
-const peran=()=>$("#pilihPeran").value;
+const peran=()=>(typeof S!=="undefined"&&S?.peranSaya?.peran)
+  ||migrasiPeranLama($("#pilihPeran")?.value).peran;
 const internal=()=>["mandor","kontraktor"].includes(peran());
 const proyek=()=>S.proyek.find(p=>p.id===proyekAktif&&!p.terhapus)||S.proyek.find(p=>!p.terhapus);
 const namaPekerja=id=>S.pekerja.find(p=>p.id===id)?.nama||"-";
@@ -1579,8 +1655,8 @@ function tambahRuangan(data={}){const r={id:uid(),proyekId:data.proyekId||proyek
    pintu:+data.pintu||0,jendela:+data.jendela||0,
    lebarPintu:+data.lebarPintu||0.9,tinggiPintu:+data.tinggiPintu||2.1,
    lebarJendela:+data.lebarJendela||1.2,tinggiJendela:+data.tinggiJendela||1.2,
-   jenisDinding:data.jenisDinding||"bataMerahSetengah",
-   ukuranKeramik:data.ukuranKeramik||"40x40",hargaDus:+data.hargaDus||0,
+   jenisDinding:JENIS_DINDING[data.jenisDinding]?data.jenisDinding:"hebel_10",
+   ukuranKeramik:KERAMIK_DUS[data.ukuranKeramik]?data.ukuranKeramik:"60x60",hargaDus:+data.hargaDus||0,
    plafon:data.plafon||"gypsum",lampu:+data.lampu||0,
    stopkontak:+data.stopkontak||0,catDinding:data.catDinding!==false,
    catPlafon:data.catPlafon!==false,sumberDimensi:data.sumberDimensi||"manual",
@@ -1593,6 +1669,200 @@ function ubahRuangan(id,ubah={}){const r=S.ruangan.find(x=>x.id===id);if(!r)retu
 function hapusRuanganBaru(id){const n=S.ruangan.length;
   S.ruangan=S.ruangan.filter(x=>x.id!==id);
   if(S.ruangan.length!==n)simpan();return S.ruangan.length!==n;}
+
+
+/* ---------- sisa client: denah bantu ukur, nota foto, sinkron antar HP
+   (12 Des 2026). Semua jujur: bantu ukur/saran, bukan otomatis penuh;
+   angka wajib dikonfirmasi user sebelum masuk hitungan. ---------- */
+
+/* 1) Denah bantu baca gambar: kalibrasi skala 2 titik di foto denah,
+   lalu tap sudut ruangan -> panjang/lebar terhitung dari skala itu.
+   Titik disimpan sebagai pecahan 0..1 dari lebar/tinggi gambar supaya
+   tetap benar di layar HP ukuran apa pun. */
+function jarakTitikGambar(a,b){
+  if(!a||!b)return 0;
+  const dx=(+b.x||0)-(+a.x||0),dy=(+b.y||0)-(+a.y||0);
+  return Math.sqrt(dx*dx+dy*dy);}
+function kalibrasiSkalaDenah(titikA,titikB,jarakAsliMeter){
+  const jarakGambar=jarakTitikGambar(titikA,titikB);
+  const asli=+jarakAsliMeter||0;
+  if(jarakGambar<=0||asli<=0)return null;
+  return {titikA:{x:+titikA.x,y:+titikA.y},titikB:{x:+titikB.x,y:+titikB.y},
+    jarakGambar:+jarakGambar.toFixed(6),jarakAsliMeter:asli,
+    meterPerSatuanGambar:+(asli/jarakGambar).toFixed(6)};}
+function ukurRuanganDariGambar(kalibrasi,sudut){
+  // sudut: 4 titik tap berurutan keliling ruangan (kiri-atas, kanan-atas,
+  // kanan-bawah, kiri-bawah). Panjang = rata-rata sisi atas+bawah,
+  // lebar = rata-rata sisi kiri+kanan, dikali skala kalibrasi.
+  if(!kalibrasi||!(+kalibrasi.meterPerSatuanGambar>0))return null;
+  if(!Array.isArray(sudut)||sudut.length!==4)return null;
+  const skala=+kalibrasi.meterPerSatuanGambar;
+  const sisi=[0,1,2,3].map(i=>jarakTitikGambar(sudut[i],sudut[(i+1)%4])*skala);
+  if(sisi.some(s=>!(s>0)))return null;
+  const panjang=+((sisi[0]+sisi[2])/2).toFixed(2);
+  const lebar=+((sisi[1]+sisi[3])/2).toFixed(2);
+  return {panjang,lebar,luas:+(panjang*lebar).toFixed(2),
+    sisi:sisi.map(s=>+s.toFixed(2)),
+    sumberDimensi:"foto-denah",terkonfirmasi:false,
+    peringatan:"Hasil bantu ukur dari foto denah — cek pakai meteran "
+      +"dan konfirmasi dulu sebelum masuk hitungan."};}
+function simpanKalibrasiDenah(fotoId,kalibrasi){
+  if(!fotoId||!kalibrasi)return null;
+  S.kalibrasiDenah=S.kalibrasiDenah||{};
+  S.kalibrasiDenah[fotoId]={...kalibrasi,tanggal:hariIni()};
+  simpan();return S.kalibrasiDenah[fotoId];}
+function ruanganDariUkurGambar(hasil,{nama,tinggi,terkonfirmasi}={}){
+  // pintu masuk hitungan: tanpa konfirmasi user, ruangan DITAHAN
+  // (terkonfirmasi:false -> gabunganDenah menahan RAB/belanja).
+  if(!hasil)return null;
+  return tambahRuangan({nama:String(nama||"").trim()||"Ruangan dari foto denah",
+    panjang:hasil.panjang,lebar:hasil.lebar,tinggi:+tinggi||3,
+    sumberDimensi:"foto-denah",terkonfirmasi:terkonfirmasi===true});}
+
+/* 2) Nota foto jadi catatan: foto terlampir + form cepat. OCR browser
+   (TextDetector, bila HP mendukung) hanya SARAN angka yang wajib
+   dikonfirmasi; bila tidak ada, tidak pura-pura bisa baca. */
+function saranDariTeksNota(teks){
+  // ambil angka terbesar berformat rupiah sebagai saran total,
+  // tanggal pola dd/mm/yyyy atau dd-mm-yyyy sebagai saran tanggal.
+  const bersih=String(teks||"");
+  const angka=[...bersih.matchAll(/(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d{4,})/gi)]
+    .map(m=>+m[1].replace(/[.,]/g,"")).filter(n=>n>=1000);
+  const totalSaran=angka.length?Math.max(...angka):0;
+  const tgl=bersih.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  const tanggalSaran=tgl
+    ?`${tgl[3]}-${String(+tgl[2]).padStart(2,"0")}-${String(+tgl[1]).padStart(2,"0")}`:"";
+  return {totalSaran,tanggalSaran,
+    catatan:"Saran dari bacaan foto — wajib cek dan betulkan sendiri "
+      +"sebelum disimpan."};}
+async function ocrNotaSaran(file){
+  // TextDetector = OCR bawaan browser (Chrome Android tertentu).
+  // Tidak tersedia -> jujur bilang tidak bisa, form manual tetap jalan.
+  if(typeof window==="undefined"||!("TextDetector" in window)
+      ||typeof createImageBitmap!=="function")
+    return {tersedia:false,totalSaran:0,tanggalSaran:"",
+      catatan:"HP/browser ini tidak punya pembaca teks foto (OCR). "
+        +"Isi form nota manual dari foto — tidak ada bacaan otomatis."};
+  try{
+    const bitmap=await createImageBitmap(file);
+    const hasil=await new window.TextDetector().detect(bitmap);
+    const teks=(hasil||[]).map(h=>h.rawValue||"").join("\n");
+    return {tersedia:true,teks,...saranDariTeksNota(teks)};
+  }catch(e){
+    return {tersedia:false,totalSaran:0,tanggalSaran:"",
+      catatan:"Pembaca teks foto gagal jalan ("+e.message
+        +"). Isi form nota manual."};}}
+function tambahNota(data={}){
+  const total=+data.total||0;
+  if(total<=0)return null;
+  const nota={id:uid(),proyekId:data.proyekId||proyekAktif,
+    toko:String(data.toko||"").trim(),tanggal:data.tanggal||hariIni(),
+    total,item:String(data.item||"").trim(),
+    fotoDataUrl:data.fotoDataUrl||"",fotoNama:data.fotoNama||"",
+    dariOCR:data.dariOCR===true,terkonfirmasi:data.terkonfirmasi===true,
+    kasId:null,stokId:null,materialId:null};
+  // nota yang belum dikonfirmasi user TIDAK masuk kas/stok
+  if(nota.terkonfirmasi){
+    const kas=tambahKasBaru({proyekId:nota.proyekId,tanggal:nota.tanggal,
+      jenis:"keluar",jumlah:total,kategori:"material",
+      keterangan:"Nota "+(nota.toko||"toko")+(nota.item?": "+nota.item:"")});
+    nota.kasId=kas?.id||null;
+    const namaBahan=String(data.namaMaterial||"").trim();
+    const jumlahBahan=+data.jumlahMaterial||0;
+    if(namaBahan&&jumlahBahan>0){
+      let bahan=S.material.find(m=>!m.terhapus
+        &&m.nama.toLowerCase()===namaBahan.toLowerCase());
+      if(!bahan)bahan=tambahMaterialBaru({nama:namaBahan,
+        satuan:data.satuanMaterial||"pcs",
+        harga:Math.round(total/jumlahBahan)});
+      const gerakan=tambahGerakanStok({proyekId:nota.proyekId,
+        materialId:bahan.id,jenis:"masuk",jumlah:jumlahBahan,
+        tanggal:nota.tanggal,pemasok:nota.toko,
+        suratJalan:data.suratJalan||"nota "+nota.tanggal,
+        hargaSatuan:Math.round(total/jumlahBahan)});
+      nota.materialId=bahan.id;nota.stokId=gerakan?.id||null;}}
+  S.nota=S.nota||[];S.nota.push(nota);simpan();return nota;}
+function editNota(id,ubah={}){
+  const n=(S.nota||[]).find(x=>x.id===id);if(!n)return null;
+  if(ubah.toko!=null)n.toko=String(ubah.toko).trim();
+  if(ubah.tanggal)n.tanggal=ubah.tanggal;
+  if(ubah.item!=null)n.item=String(ubah.item).trim();
+  if(ubah.total!=null&&+ubah.total>0){
+    n.total=+ubah.total;
+    if(n.kasId)editKas(n.kasId,{jumlah:n.total});}
+  simpan();return n;}
+function hapusNota(id){
+  const n=(S.nota||[]).find(x=>x.id===id);if(!n)return false;
+  // kas/stok hasil nota ikut dibersihkan supaya tidak dobel/nyangkut
+  if(n.kasId)hapusKas(n.kasId);
+  if(n.stokId)hapusGerakanStok(n.stokId);
+  S.nota=S.nota.filter(x=>x.id!==id);simpan();return true;}
+
+/* 3) Sinkron antar HP versi gratis: berkas JSON + teks salin-tempel
+   (QR hanya untuk data kecil; data besar jujur diarahkan ke berkas).
+   Gabung per id unik: yang sudah ada dilewati (anti dobel), pratinjau
+   dulu sebelum gabung beneran. */
+const KOLEKSI_SINKRON=["proyek","pekerja","absen","kasbon","periode","rab",
+  "rap","material","stok","progres","kas","termin","vendor","dokumen",
+  "jadwal","borongan","ruangan","foto","punchList","intakeLahan",
+  "galianTimbunan","tarifBorong","setoranBorong","requestMaterial","nota",
+  "hargaJasa","bidangCustom"];
+function paketSinkron(state=S){
+  const data={};
+  KOLEKSI_SINKRON.forEach(k=>{data[k]=Array.isArray(state[k])?state[k]:[];});
+  return {aplikasi:"BangunKu",jenis:"paket-sinkron",versi:1,
+    dibuatPada:new Date().toISOString(),data};}
+function teksPaketSinkron(state=S){
+  const json=JSON.stringify(paketSinkron(state));
+  // base64 aman unicode, bisa ditempel ke WA/catatan/QR data kecil
+  const b64=btoa(unescape(encodeURIComponent(json)));
+  return "BANGUNKU-SINKRON-1:"+b64;}
+function bacaPaketSinkron(teksAtauObjek){
+  try{
+    let paket=teksAtauObjek;
+    if(typeof paket==="string"){
+      const bersih=paket.trim();
+      if(bersih.startsWith("BANGUNKU-SINKRON-1:"))
+        paket=JSON.parse(decodeURIComponent(escape(
+          atob(bersih.slice("BANGUNKU-SINKRON-1:".length)))));
+      else paket=JSON.parse(bersih);}
+    if(!paket||typeof paket!=="object")return null;
+    if(paket.jenis==="paket-sinkron"&&paket.data)return paket;
+    if(paket.proyek) // backup JSON lama: bungkus jadi paket
+      return {aplikasi:"BangunKu",jenis:"paket-sinkron",versi:1,
+        data:Object.fromEntries(KOLEKSI_SINKRON.map(k=>[k,
+          Array.isArray(paket[k])?paket[k]:[]]))};
+    return null;
+  }catch(e){return null;}}
+function pratinjauGabungSinkron(paket,state=S){
+  const p=bacaPaketSinkron(paket);if(!p)return null;
+  const rincian={};let baru=0,lewat=0;
+  KOLEKSI_SINKRON.forEach(k=>{
+    const ada=new Set((state[k]||[]).map(x=>x&&x.id).filter(Boolean));
+    const masuk=(p.data[k]||[]).filter(x=>x&&x.id);
+    const nBaru=masuk.filter(x=>!ada.has(x.id)).length;
+    rincian[k]={masuk:masuk.length,baru:nBaru,lewat:masuk.length-nBaru};
+    baru+=nBaru;lewat+=masuk.length-nBaru;});
+  return {rincian,totalBaru:baru,totalLewat:lewat,
+    dibuatPada:p.dibuatPada||""};}
+function gabungSinkron(paket,state=S){
+  const p=bacaPaketSinkron(paket);if(!p)return null;
+  const pratinjau=pratinjauGabungSinkron(p,state);
+  KOLEKSI_SINKRON.forEach(k=>{
+    state[k]=Array.isArray(state[k])?state[k]:[];
+    const ada=new Set(state[k].map(x=>x&&x.id).filter(Boolean));
+    (p.data[k]||[]).forEach(x=>{
+      if(x&&x.id&&!ada.has(x.id)){state[k].push(x);ada.add(x.id);}});});
+  if(state===S)simpan();
+  return pratinjau;}
+function ukuranTeksSinkron(state=S){
+  const teks=teksPaketSinkron(state);
+  return {panjang:teks.length,
+    muatQR:teks.length<=2000,
+    saran:teks.length<=2000
+      ?"Data kecil: teks ini muat dibuat QR / ditempel."
+      :"Data besar ("+teks.length.toLocaleString("id-ID")
+        +" huruf): QR tidak muat, pakai berkas JSON / tempel teksnya."};}
 
 /* ---------- batch3 video baru: intake lahan, gudang surat jalan,
    laporan foto progress, galian-timbunan (linkvara/octopus/papi_fatihh
@@ -2358,7 +2628,7 @@ window.keView=(tujuan,anchor)=>{view=tujuan;
 function pilihanRegu(id,nilai){return `<label>Filter regu bidang</label>
   <select id="${id}" onchange="window._${id}=this.value;render()">
   <option value="">Semua regu</option>
-  ${reguPerKeahlian().map(g=>`<option value="${esc(g.bidang)}" ${nilai===g.bidang?"selected":""}>Regu ${esc(LABEL_BIDANG[g.bidang]||g.bidang)} (${g.jumlah} orang)</option>`).join("")}
+  ${reguPerKeahlian().map(g=>`<option value="${esc(g.bidang)}" ${nilai===g.bidang?"selected":""}>Regu ${esc(labelBidang(g.bidang))} (${g.jumlah} orang)</option>`).join("")}
   </select>`;}
 function petaReguHTML(){return `<div class="kartu"><h2>Peta regu per bidang</h2>
   <p class="redup">Kenek, tukang, kepala tukang, dan mandor tiap bidang kelihatan sendiri-sendiri.</p>
@@ -2423,7 +2693,7 @@ function kartuPekerjaHTML(org){
     <h3>Bidang kerja orang ini (bisa lebih dari satu)</h3>
     ${org.kombinasi.map((k,idx)=>`<div class="kartu-orang">
      <div class="nama-orang">Bidang ${idx+1}${idx===0?" (utama)":""}: ${esc(labelBidangTingkat(k.bidang,k.tingkat))}</div>
-     <label>Bidang kerja</label><select id="edKombBidang-${k.id}">${BIDANG_LIST.map(b=>`<option value="${b}" ${k.bidang===b?"selected":""}>${LABEL_BIDANG[b]||b}</option>`).join("")}</select>
+     <label>Bidang kerja</label><select id="edKombBidang-${k.id}">${daftarBidang().map(b=>`<option value="${b}" ${k.bidang===b?"selected":""}>${esc(labelBidang(b))}</option>`).join("")}</select>
      <label>Tingkat</label><select id="edKombTingkat-${k.id}">${TINGKAT_LIST.map(t=>`<option value="${t}" ${k.tingkat===t?"selected":""}>${LABEL_TINGKAT[t]}</option>`).join("")}</select>
      <p class="redup">Upah umum ${esc(labelBidangTingkat(k.bidang,k.tingkat))}: ${rp(tarifTemplateUntuk(k.bidang,k.tingkat))}/hari</p>
      <label>Upah per hari bidang ini (Rp, kosongkan = upah umum)</label>
@@ -2491,7 +2761,7 @@ function vAbsen(){if(peran()==="owner")return `<h1>Absen</h1><p>Absen & upah ada
      .map(kartuPekerjaHTML).join("")||'<p class="redup">Belum ada pekerja. Tambah di bawah ini.</p>'}
    <details class="lipat" id="tambahPekerja" ${window._bukaTambahPekerja?"open":""}><summary>➕ Tambah pekerja baru</summary>
     <label>Nama</label><input id="pkNama" placeholder="mis. Pak Dedi">
-    <label>Bidang kerja</label><select id="pkBidang" onchange="pratinTarifPekerja('pk')">${BIDANG_LIST.map(k=>`<option value="${k}">${LABEL_BIDANG[k]||k}</option>`).join("")}</select>
+    <label>Bidang kerja</label><select id="pkBidang" onchange="pratinTarifPekerja('pk')">${daftarBidang().map(k=>`<option value="${k}">${esc(labelBidang(k))}</option>`).join("")}</select>
     <label>Tingkat</label><select id="pkTingkat" onchange="pratinTarifPekerja('pk')">${TINGKAT_LIST.map(k=>`<option value="${k}" ${k==="tukang"?"selected":""}>${LABEL_TINGKAT[k]}</option>`).join("")}</select>
     <p class="redup">Contoh: kenek listrik beda upahnya dengan kenek plafon dan tukang listrik.</p>
     <label>Upah per hari (Rp, boleh kosong)</label><input id="pkTarif" type="number" inputmode="numeric">
@@ -2502,7 +2772,7 @@ function vAbsen(){if(peran()==="owner")return `<h1>Absen</h1><p>Absen & upah ada
     <p class="redup">Isi kalau orang ini bisa dua bidang, mis. kenek listrik + tukang plafon. Bidang lain bisa ditambah lagi nanti lewat tombol Ubah.</p>
     <label>Bidang kerja kedua</label><select id="pkBidang2">
      <option value="">— tidak ada bidang kedua —</option>
-     ${BIDANG_LIST.map(k=>`<option value="${k}">${LABEL_BIDANG[k]||k}</option>`).join("")}</select>
+     ${daftarBidang().map(k=>`<option value="${k}">${esc(labelBidang(k))}</option>`).join("")}</select>
     <label>Tingkat bidang kedua</label><select id="pkTingkat2">${TINGKAT_LIST.map(k=>`<option value="${k}" ${k==="tukang"?"selected":""}>${LABEL_TINGKAT[k]}</option>`).join("")}</select>
     <label>Upah per hari bidang kedua (Rp, boleh kosong = upah umum)</label>
     <input id="pkTarif2" type="number" inputmode="numeric">
@@ -3140,10 +3410,47 @@ window.hapusFotoProgressUI=id=>{
   if(!confirm(`Hapus foto "${f.pekerjaan}" tahap ${f.tahap}%?`))return;
   hapusFotoProgress(id);toast("Foto laporan dihapus");render();};
 
-function vKalkulator(){const [jenisPeran,keahlian]=peran().split(":");
+function vPemilihBidangTukang(){
+  if(peran()!=="tukang")return "";
+  const bidang=bidangTukangSaya();
+  return `<div class="kartu"><h2>Bidang saya: Tukang ${esc(labelBidang(bidang))}</h2>
+  <p class="besar">Pilih bidangmu sendiri. Bidang yang belum ada di daftar
+  bisa diketik sendiri di bawah — tersimpan dan bisa dipakai buat pekerja
+  dan tarif juga.</p>
+  <label>Bidang tukang</label>
+  <select id="bidangTukangPilih" onchange="pilihBidangTukang(this.value)">
+   ${daftarBidang().map(b=>`<option value="${b}" ${b===bidang?"selected":""}>${esc(labelBidang(b))}</option>`).join("")}
+  </select>
+  <label>Bidang lain (ketik sendiri)</label>
+  <input id="bidangCustomBaru" placeholder="mis. Kaca & Aluminium">
+  <button class="tombol-besar" onclick="tambahBidangCustomUI()">➕ Tambah bidang ini</button>
+  ${daftarBidangCustom().length?`<p class="besar">Bidang buatanmu:
+   ${daftarBidangCustom().map(b=>`${esc(b.nama)}
+    <button class="kecil sekunder" onclick="hapusBidangCustomUI('${b.id}')">Hapus</button>`).join(" · ")}</p>`:""}
+  </div>`;}
+window.pilihBidangTukang=bidang=>{aturPeranSaya("tukang",bidang);
+  hasilKalkulator=null;window._klJenis=null;segarkanPemilihPeran();render();};
+window.tambahBidangCustomUI=()=>{
+  const input=$("#bidangCustomBaru")||$("#bidangCustomHeader");
+  const baru=tambahBidangCustom(input?.value||"");
+  if(!baru)return toast("Ketik nama bidangnya dulu");
+  aturPeranSaya("tukang",baru.id);
+  hasilKalkulator=null;window._klJenis=null;
+  toast("Bidang "+baru.nama+" tersimpan, sekarang bidangmu");
+  segarkanPemilihPeran();render();};
+window.hapusBidangCustomUI=id=>{
+  toast(hapusBidangCustom(id)?"Bidang custom dihapus"
+    :"Tidak bisa dihapus: bidang ini sedang dipakai pekerja/peranmu");
+  segarkanPemilihPeran();render();};
+function vKalkulator(){const jenisPeran=peran(),keahlian=bidangTukangSaya();
   const daftar=Object.entries(KALKULATOR).filter(([k,v])=>jenisPeran!=="tukang"||v.keahlian.includes(keahlian));
-  if(!daftar.length)return `<h1>Kalkulator</h1><p>Kalkulator keahlianmu menyusul.</p>`;
-  return `<h1>Kalkulator per Keahlian</h1>
+  if(!daftar.length)return `<h1>Kalkulator</h1>${vPemilihBidangTukang()}
+  <div class="kartu"><p class="besar">Belum ada kalkulator khusus bidang
+  <strong>${esc(labelBidang(keahlian))}</strong>. Bidangmu tetap tersimpan
+  dan bisa dipakai buat pekerja/tarif; hitungan lain di bawah tetap bisa
+  dipakai.</p></div>
+  ${vPenawaranCepat()}${vEstimasiCepat()}${vIntakeLahan()}${vGalianTimbunan()}${vDenah()}${vKonverter()}`;
+  return `<h1>Kalkulator per Keahlian</h1>${vPemilihBidangTukang()}
   <div class="kartu"><label>Jenis pekerjaan</label><select id="klJenis" onchange="window._klJenis=this.value;hasilKalkulator=null;render()">
    ${daftar.map(([k,v])=>`<option value="${k}" ${k===(window._klJenis||daftar[0][0])?"selected":""}>${v.nama}</option>`).join("")}</select>
    <div id="klInput"></div><button onclick="jalankanKalkulator()">Hitung</button>
@@ -3354,6 +3661,7 @@ function vDenah(){const g=gabunganDenah(proyekAktif),edit=S.ruangan.find(r=>r.id
   <p class="redup">Kontrak denah_engine v1.2: dimensi <strong>wajib terkonfirmasi meteran</strong>,
   bahan mentah semua ruangan digabung dulu baru dibulatkan beli sekali.
   Foto denah/kamera hanya acuan — ukuran tetap kamu yang konfirmasi.</p>
+  ${vBantuUkurDenah(fotoDenah)}
   <div class="denah-wrap"><div class="denah-form">
   <label>Nama ruangan</label><input id="dnNama" value="${esc(v("nama",""))}" placeholder="mis. Ruang tamu">
   <label>Panjang (m)</label><input id="dnPanjang" type="number" step="any" value="${v("panjang","")}">
@@ -3501,6 +3809,263 @@ function vGaleriFoto(){const daftar=S.foto.filter(f=>f.proyekId===proyekAktif&&f
     <button class="kecil sekunder" onclick="hapusFoto('${f.id}')">Hapus</button></figcaption>
     </figure>`).join("")}</div>`:'<p class="redup">Belum ada foto proyek ini.</p>'}
   </div>`;}
+
+
+/* ---------- UI denah bantu ukur (tap titik di foto) ---------- */
+function vBantuUkurDenah(fotoDenah){
+  if(!internal())return "";
+  if(!fotoDenah.length)return `<div class="kartu"><h2>📐 Bantu ukur dari foto denah</h2>
+   <p class="besar">Upload foto denah dulu di sebelah, lalu di sini kamu bisa
+   tap 2 titik yang jarak aslinya kamu tahu (mis. lebar pintu 0,9 m) buat
+   kalibrasi skala, terus tap 4 sudut ruangan — panjang/lebarnya dihitung
+   dari skala itu. Ini <strong>bantu ukur</strong>, bukan baca gambar
+   otomatis: hasil wajib dicek meteran dan dikonfirmasi sebelum masuk
+   hitungan.</p></div>`;
+  const foto=fotoDenah.find(f=>f.id===window._fotoUkurId)||fotoDenah[0];
+  const titik=window._titikUkur||[];
+  const mode=window._ukurMode||"kalibrasi";
+  const kal=(S.kalibrasiDenah||{})[foto.id];
+  const hasil=window._hasilUkur;
+  return `<div class="kartu"><h2>📐 Bantu ukur dari foto denah</h2>
+  <p class="besar">Ini <strong>bantu ukur</strong>, bukan baca gambar otomatis.
+  Langkahnya: <strong>1)</strong> kalibrasi — tap 2 titik di gambar yang jarak
+  aslinya kamu tahu, isi jarak aslinya. <strong>2)</strong> tap 4 sudut ruangan
+  berurutan keliling. <strong>3)</strong> cek hasilnya pakai meteran, baru
+  konfirmasi dan masukkan jadi ruangan.</p>
+  <label>Pilih foto denah</label><select id="ukFoto" onchange="pilihFotoUkur(this.value)">
+   ${fotoDenah.map(f=>`<option value="${f.id}" ${f.id===foto.id?"selected":""}>${esc(f.nama)} · ${f.tanggal}</option>`).join("")}
+  </select>
+  <div class="baris-tombol">
+   <button class="${mode==="kalibrasi"?"":"sekunder"}" onclick="aturModeUkur('kalibrasi')">1️⃣ Kalibrasi skala (tap 2 titik)</button>
+   <button class="${mode==="ruangan"?"":"sekunder"}" onclick="aturModeUkur('ruangan')">2️⃣ Ukur ruangan (tap 4 sudut)</button>
+  </div>
+  <p class="besar">${mode==="kalibrasi"
+    ?`Tap titik kalibrasi di gambar: sudah ${titik.length} dari 2 titik.`
+    :`Tap sudut ruangan berurutan keliling: sudah ${titik.length} dari 4 sudut.`}
+   ${kal?`<br>Skala tersimpan: ${kal.jarakAsliMeter} m asli = jarak 2 titik itu.`:""}</p>
+  <div style="position:relative">
+   <img src="${foto.dataUrl}" alt="Foto denah buat bantu ukur"
+    style="width:100%;display:block;border-radius:12px;touch-action:manipulation"
+    onclick="tapGambarDenah(event,'${foto.id}')">
+   ${titik.map((t,i)=>`<span style="position:absolute;left:${(t.x*100).toFixed(2)}%;top:${(t.y*100).toFixed(2)}%;
+     transform:translate(-50%,-50%);background:#d32f2f;color:#fff;border-radius:50%;
+     width:34px;height:34px;line-height:34px;text-align:center;font-weight:700;
+     font-size:18px;pointer-events:none">${i+1}</span>`).join("")}
+  </div>
+  <div class="baris-tombol">
+   <button class="sekunder" onclick="hapusTitikUkur()">↩️ Hapus titik terakhir</button>
+   <button class="sekunder" onclick="ulangTitikUkur()">Ulang dari awal</button>
+  </div>
+  ${mode==="kalibrasi"&&titik.length===2?`<label>Jarak asli 2 titik itu berapa meter? (mis. lebar pintu 0,9)</label>
+   <input id="ukJarakAsli" type="number" step="any" min="0" placeholder="mis. 0,9">
+   <button class="tombol-besar" onclick="simpanKalibrasiUI('${foto.id}')">💾 Simpan skala ini</button>`:""}
+  ${mode==="ruangan"&&!kal?`<p class="peringatan">⚠ Foto ini belum dikalibrasi skalanya.
+   Kerjakan langkah 1 dulu, kalau tidak hasilnya ngawur.</p>`:""}
+  ${hasil?`<h3>Hasil bantu ukur (belum masuk hitungan)</h3>
+   <p class="besar">Panjang <strong>${String(hasil.panjang).replace(".",",")} m</strong> ·
+   lebar <strong>${String(hasil.lebar).replace(".",",")} m</strong> ·
+   luas ${String(hasil.luas).replace(".",",")} m²<br>
+   ⚠ ${esc(hasil.peringatan)}</p>
+   <label>Nama ruangan</label><input id="ukNama" placeholder="mis. Kamar dari foto denah">
+   <label>Tinggi dinding (m)</label><input id="ukTinggi" type="number" step="any" value="3">
+   <label><input id="ukKonfirmasi" type="checkbox">
+   ✅ Sudah saya cek pakai meteran, ukuran ini benar (wajib dicentang
+   supaya masuk hitungan)</label>
+   <button class="tombol-besar" onclick="masukkanRuanganUkur()">➕ Masukkan jadi ruangan</button>`:""}
+  </div>`;}
+window.pilihFotoUkur=id=>{window._fotoUkurId=id;window._titikUkur=[];
+  window._hasilUkur=null;render();};
+window.aturModeUkur=mode=>{window._ukurMode=mode;window._titikUkur=[];
+  window._hasilUkur=null;render();};
+window.tapGambarDenah=(ev,fotoId)=>{
+  const img=ev.currentTarget,rect=img.getBoundingClientRect();
+  const x=(ev.clientX-rect.left)/rect.width;
+  const y=(ev.clientY-rect.top)/rect.height;
+  if(!(x>=0&&x<=1&&y>=0&&y<=1))return;
+  const mode=window._ukurMode||"kalibrasi";
+  const maks=mode==="kalibrasi"?2:4;
+  window._titikUkur=window._titikUkur||[];
+  if(window._titikUkur.length>=maks)
+    return toast(mode==="kalibrasi"
+      ?"Sudah 2 titik — isi jarak aslinya di bawah, atau ulang dari awal"
+      :"Sudah 4 sudut — lihat hasil di bawah, atau ulang dari awal");
+  window._titikUkur.push({x:+x.toFixed(4),y:+y.toFixed(4)});
+  if(mode==="ruangan"&&window._titikUkur.length===4){
+    const kal=(S.kalibrasiDenah||{})[fotoId];
+    window._hasilUkur=ukurRuanganDariGambar(kal,window._titikUkur);
+    if(!window._hasilUkur)
+      toast("Belum bisa dihitung: kalibrasi skala dulu (langkah 1)");}
+  render();};
+window.hapusTitikUkur=()=>{(window._titikUkur||[]).pop();
+  window._hasilUkur=null;render();};
+window.ulangTitikUkur=()=>{window._titikUkur=[];window._hasilUkur=null;render();};
+window.simpanKalibrasiUI=fotoId=>{
+  const jarak=parseFloat(String($("#ukJarakAsli").value).replace(",","."));
+  const titik=window._titikUkur||[];
+  const kal=kalibrasiSkalaDenah(titik[0],titik[1],jarak);
+  if(!kal)return toast("Isi jarak asli 2 titik itu (meter, lebih dari 0)");
+  simpanKalibrasiDenah(fotoId,kal);
+  window._ukurMode="ruangan";window._titikUkur=[];window._hasilUkur=null;
+  toast("Skala tersimpan. Sekarang tap 4 sudut ruangan.");render();};
+window.masukkanRuanganUkur=()=>{
+  const hasil=window._hasilUkur;if(!hasil)return;
+  const konfirmasi=$("#ukKonfirmasi").checked;
+  const ruangan=ruanganDariUkurGambar(hasil,{
+    nama:$("#ukNama").value,tinggi:+$("#ukTinggi").value||3,
+    terkonfirmasi:konfirmasi});
+  if(!ruangan)return toast("Ukuran ruangan tidak masuk akal");
+  window._titikUkur=[];window._hasilUkur=null;
+  toast(konfirmasi
+    ?"Ruangan masuk hitungan denah"
+    :"Ruangan tersimpan tapi DITAHAN dari hitungan sampai dikonfirmasi meteran");
+  render();};
+
+/* ---------- UI nota foto jadi catatan ---------- */
+function vNota(){
+  if(!internal())return "";
+  const daftar=(S.nota||[]).filter(n=>n.proyekId===proyekAktif)
+    .slice().reverse();
+  const saran=window._saranNota;
+  return `<div class="kartu"><h2>🧾 Nota foto jadi catatan</h2>
+  <p class="besar">Foto nota toko, isi form cepatnya, simpan — langsung jadi
+  kas keluar${""} dan stok masuk bila bahannya diisi. Foto notanya terlampir
+  di catatan. Bila HP ini punya pembaca teks foto (OCR), angka totalnya
+  disarankan otomatis, tapi <strong>wajib kamu cek dan betulkan</strong>
+  sebelum simpan. Bila tidak punya, form diisi manual — aplikasi tidak
+  pura-pura bisa baca.</p>
+  <label>📷 Foto nota pakai kamera</label>
+  <input type="file" accept="image/*" capture="environment" onchange="pilihFotoNota(this)">
+  <label>🖼️ Atau pilih foto nota dari galeri</label>
+  <input type="file" accept="image/*" onchange="pilihFotoNota(this)">
+  ${window._notaFoto?`<p class="besar">Foto nota siap: ${esc(window._notaFotoNama||"nota")}
+   <br><img src="${window._notaFoto}" alt="Foto nota" style="max-width:100%;border-radius:12px"></p>`:""}
+  ${saran?`<p class="${saran.tersedia?"besar":"peringatan"}">${saran.tersedia
+    ?`Saran bacaan foto: total ${saran.totalSaran?rp(saran.totalSaran):"tidak terbaca"}`
+      +(saran.tanggalSaran?`, tanggal ${fmtTanggalID(saran.tanggalSaran)}`:"")
+      +". Cek lagi angkanya di foto sebelum simpan."
+    :"⚠ "+esc(saran.catatan)}</p>`:""}
+  <label>Nama toko</label><input id="ntToko" placeholder="mis. Toko Berkah">
+  <label>Tanggal nota</label><input id="ntTanggal" type="date" value="${hariIni()}">
+  <label>Total nota (Rp)</label><input id="ntTotal" type="number" min="0"
+   value="${saran?.totalSaran||""}">
+  <label>Isi nota / item</label><input id="ntItem" placeholder="mis. semen 10 sak, pasir 1 truk">
+  <label>Nama bahan buat masuk stok (boleh kosong)</label>
+  <input id="ntBahan" placeholder="mis. Semen 50 kg">
+  <label>Jumlah bahan masuk stok</label><input id="ntJumlahBahan" type="number" step="any" min="0">
+  <label>Satuan bahan</label><input id="ntSatuanBahan" value="sak">
+  <label><input id="ntKonfirmasi" type="checkbox">
+  ✅ Angka nota sudah saya cek dari fotonya (wajib dicentang supaya masuk
+  kas/stok)</label>
+  <button class="tombol-besar" onclick="simpanNotaUI()">💾 Simpan nota jadi catatan</button>
+  ${daftar.length?`<h3>Nota tersimpan proyek ini</h3>`+daftar.map(n=>`
+   <div class="kartu-orang">
+    <div class="nama-orang">${esc(n.toko||"Nota tanpa nama toko")} — ${rp(n.total)}</div>
+    <div class="besar">${fmtTanggalID(n.tanggal)}${n.item?` · ${esc(n.item)}`:""}
+     ${n.terkonfirmasi?" · ✅ masuk kas"+(n.stokId?" + stok":"")
+       :" · ⛔ belum dikonfirmasi, belum masuk kas/stok"}</div>
+    ${n.fotoDataUrl?`<img src="${n.fotoDataUrl}" alt="Foto nota ${esc(n.toko)}"
+      loading="lazy" style="max-width:100%;border-radius:12px">`:""}
+    <div class="baris-tombol">
+     <button class="sekunder" onclick="editNotaUI('${n.id}')">✏️ Ubah nota</button>
+     <button class="bahaya" onclick="hapusNotaUI('${n.id}')">🗑 Hapus nota</button>
+    </div></div>`).join(""):'<p class="besar">Belum ada nota tersimpan.</p>'}
+  </div>`;}
+window.pilihFotoNota=async input=>{
+  const f=input.files[0];if(!f)return;
+  try{
+    window._notaFoto=await kompresFoto(f);
+    window._notaFotoNama=f.name||"foto nota";
+    window._saranNota=await ocrNotaSaran(f);
+    toast(window._saranNota.tersedia
+      ?"Foto nota siap, angka saran wajib dicek"
+      :"Foto nota siap, isi form manual");
+    render();
+    if(window._saranNota.tanggalSaran&&$("#ntTanggal"))
+      $("#ntTanggal").value=window._saranNota.tanggalSaran;
+  }catch(e){toast("Foto nota gagal diproses: "+e.message);}};
+window.simpanNotaUI=()=>{
+  const nota=tambahNota({toko:$("#ntToko").value,
+    tanggal:$("#ntTanggal").value||hariIni(),
+    total:+$("#ntTotal").value||0,item:$("#ntItem").value,
+    fotoDataUrl:window._notaFoto||"",fotoNama:window._notaFotoNama||"",
+    dariOCR:!!window._saranNota?.tersedia,
+    terkonfirmasi:$("#ntKonfirmasi").checked,
+    namaMaterial:$("#ntBahan").value,
+    jumlahMaterial:+$("#ntJumlahBahan").value||0,
+    satuanMaterial:$("#ntSatuanBahan").value});
+  if(!nota)return toast("Total nota diisi dulu (lebih dari 0)");
+  window._notaFoto=null;window._notaFotoNama="";window._saranNota=null;
+  toast(nota.terkonfirmasi
+    ?"Nota tersimpan, masuk kas"+(nota.stokId?" dan stok":"")
+    :"Nota tersimpan, belum masuk kas/stok sampai dikonfirmasi");
+  render();};
+window.editNotaUI=id=>{
+  const n=(S.nota||[]).find(x=>x.id===id);if(!n)return;
+  const toko=prompt("Nama toko:",n.toko||"");if(toko==null)return;
+  const total=prompt("Total nota (Rp):",n.total);if(total==null)return;
+  const item=prompt("Isi nota / item:",n.item||"");if(item==null)return;
+  editNota(id,{toko,total:+String(total).replace(/[^\d]/g,"")||n.total,item});
+  toast("Nota diubah");render();};
+window.hapusNotaUI=id=>{
+  const n=(S.nota||[]).find(x=>x.id===id);if(!n)return;
+  if(!confirm(`Hapus nota ${n.toko||""} ${rp(n.total)}? Kas/stok hasil nota ini ikut dibersihkan.`))return;
+  hapusNota(id);toast("Nota dihapus");render();};
+
+/* ---------- UI sinkron antar HP (berkas + teks tempel) ---------- */
+function vSinkron(){
+  const ukuran=ukuranTeksSinkron();
+  const pra=window._pratinjauSinkron;
+  return `<h3>🔄 Sinkron ke HP lain (gratis, tanpa server)</h3>
+  <p class="besar">Kirim data ke HP lain pakai berkas atau teks tempel
+  (WA/catatan). Di HP tujuan: tempel/pilih berkasnya, lihat pratinjau,
+  baru gabung. Data yang id-nya sudah ada <strong>dilewati</strong>, jadi
+  gabung berkali-kali tidak dobel. ${esc(ukuran.saran)}</p>
+  <div class="baris-tombol">
+   <button onclick="unduhPaketSinkron()">⬇️ Unduh berkas sinkron</button>
+   <button class="sekunder" onclick="salinTeksSinkron()">📋 Salin teks sinkron</button>
+  </div>
+  <label>Tempel teks sinkron dari HP lain di sini</label>
+  <textarea id="skTeks" rows="4" placeholder="BANGUNKU-SINKRON-1:..."></textarea>
+  <label>Atau pilih berkas sinkron / backup JSON</label>
+  <input id="skFile" type="file" accept="application/json,.json,.txt">
+  <button class="tombol-besar" onclick="pratinjauSinkronUI()">👀 Lihat pratinjau dulu</button>
+  ${pra?`<p class="besar">Pratinjau gabung: <strong>${pra.totalBaru} data baru</strong>
+   akan masuk, ${pra.totalLewat} data sudah ada (dilewati, anti dobel).
+   ${Object.entries(pra.rincian).filter(([,r])=>r.baru>0)
+     .map(([k,r])=>`<br>• ${esc(k)}: +${r.baru} baru`).join("")}</p>
+   <button class="tombol-besar" onclick="gabungSinkronUI()">✅ Gabung sekarang</button>
+   <button class="sekunder" onclick="window._pratinjauSinkron=null;window._paketSinkronMasuk=null;render()">Batal</button>`:""}`;}
+window.unduhPaketSinkron=()=>{
+  const blob=new Blob([JSON.stringify(paketSinkron(),null,2)],
+    {type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="bangunku-sinkron-"+hariIni()+".json";a.click();
+  URL.revokeObjectURL(a.href);toast("Berkas sinkron diunduh");};
+window.salinTeksSinkron=async()=>{
+  const teks=teksPaketSinkron();
+  try{await navigator.clipboard.writeText(teks);
+    toast("Teks sinkron tersalin, tempel di HP lain");}
+  catch(e){const el=$("#skTeks");if(el){el.value=teks;el.select();}
+    toast("Salin manual teks di kotak bawah ini");}};
+window.pratinjauSinkronUI=async()=>{
+  let isi=$("#skTeks").value.trim();
+  const f=$("#skFile").files[0];
+  if(f)isi=await f.text();
+  if(!isi)return toast("Tempel teks sinkron atau pilih berkasnya dulu");
+  const paket=bacaPaketSinkron(isi);
+  if(!paket)return toast("Itu bukan paket sinkron / backup BangunKu");
+  window._paketSinkronMasuk=paket;
+  window._pratinjauSinkron=pratinjauGabungSinkron(paket);
+  toast("Pratinjau siap, cek dulu sebelum gabung");render();};
+window.gabungSinkronUI=()=>{
+  if(!window._paketSinkronMasuk)return toast("Lihat pratinjau dulu");
+  const hasil=gabungSinkron(window._paketSinkronMasuk);
+  window._paketSinkronMasuk=null;window._pratinjauSinkron=null;
+  if(!proyekAktif||!S.proyek.some(p=>p.id===proyekAktif))
+    proyekAktif=S.proyek[0]?.id||null;
+  toast(hasil?`Gabung selesai: ${hasil.totalBaru} data baru masuk, `
+    +`${hasil.totalLewat} dilewati (sudah ada)`:"Gabung gagal");
+  render();};
 
 function vRabRap(){const p=proyek();const items=S.rab.filter(r=>r.proyekId===p.id);
   const rab=bangunRAB(items,p.overheadPct,p.profitPct,p.ppnPct);
@@ -3716,7 +4281,7 @@ function vLainnya(){const p=proyek();
   tukang listrik, dan kepala tukang bisa beda semua. Upah per orang tetap bisa
   diubah sendiri di kartu pekerjanya. Nilai awal patokan tengah upah Indonesia —
   Jabodetabek, riset 12 Des 2026; kenek bawaan lebih rendah dari tukang bidang sama.</p>
-  ${BIDANG_LIST.map(b=>`<h3>Bidang ${esc(LABEL_BIDANG[b]||b)}</h3>
+  ${daftarBidang().map(b=>`<h3>Bidang ${esc(labelBidang(b))}</h3>
    <div class="grid-tarif">${TINGKAT_LIST.map(t=>`<div>
     <label>${esc(labelBidangTingkat(b,t))}</label>
     <input data-tarif="${b}:${t}" type="number" inputmode="numeric"
@@ -3734,13 +4299,14 @@ function vLainnya(){const p=proyek();
    <input data-harga="${k}" type="number" value="${S.harga[k]??HARGA_AWAL[k]}" ${internal()?"":"disabled"}>
    <p class="redup">Pasar: ${esc(info[2])} · ${esc(info[3])}</p>`;}).join("")}
   ${internal()?'<button onclick="simpanHarga()">Simpan katalog harga Indonesia</button>':""}</div>
-  ${vFotoProgress()}${vGaleriFoto()}
+  ${vNota()}${vFotoProgress()}${vGaleriFoto()}
   <div class="kartu"><h2>Data: ekspor / impor / demo</h2>
   <p class="redup">Data tersimpan lokal di HP ini (IndexedDB). Ekspor JSON buat backup/pindah HP. Mode static GitHub Pages — sinkron server menyusul.</p>
   <button class="kecil" onclick="eksporJSON()">⬇️ Ekspor JSON</button>
   <label>Impor JSON</label><input id="imporFile" type="file" accept="application/json">
   <button class="kecil sekunder" onclick="imporJSON()">⬆️ Impor</button>
-  <button class="kecil sekunder" onclick="hapusDemo()">Hapus data demo, mulai kosong</button></div>`;}
+  <button class="kecil sekunder" onclick="hapusDemo()">Hapus data demo, mulai kosong</button>
+  ${vSinkron()}</div>`;}
 /* request material: minta -> setujui/tolak -> PO -> barang datang
    masuk stok. Tombol besar, bahasa lapangan, status selalu kelihatan. */
 function vRequestMaterial(){const p=proyek();if(!p)return "";
@@ -3960,9 +4526,31 @@ function render(){const app=$("#app");
   ikatPilihanProyek();if(view==="kalkulator")isiInputKalkulator();
   const ft=$("#ftJenis");if(ft)ft.onchange=()=>{$("#ftInput").innerHTML=inputFoto(ft.value);};
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("aktif",b.dataset.view===view));
+  segarkanPemilihPeran();
   window.scrollTo?.(0,0);}
 document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{view=b.dataset.view;render();});
-$("#pilihPeran").onchange=()=>{hasilKalkulator=null;render();};
+function segarkanPemilihPeran(){
+  try{
+    const sel=$("#pilihPeran");if(!sel||!S)return;
+    sel.value=peran();
+    const wrap=$("#bidangTukangWrap");
+    if(wrap)wrap.hidden=peran()!=="tukang";
+    const selBidang=$("#pilihBidangTukang");
+    if(selBidang){
+      selBidang.innerHTML=daftarBidang().map(b=>
+        `<option value="${b}">${esc(labelBidang(b))}</option>`).join("");
+      selBidang.value=bidangTukangSaya();}
+  }catch(e){/* stub tes tanpa DOM penuh */}}
+$("#pilihPeran").onchange=()=>{
+  aturPeranSaya($("#pilihPeran").value,bidangTukangSaya());
+  hasilKalkulator=null;window._klJenis=null;
+  segarkanPemilihPeran();render();};
+const _selBidangHeader=$("#pilihBidangTukang");
+if(_selBidangHeader)_selBidangHeader.onchange=()=>
+  window.pilihBidangTukang(_selBidangHeader.value);
+const _btnBidangHeader=$("#tambahBidangHeader");
+if(_btnBidangHeader)_btnBidangHeader.onclick=()=>
+  window.tambahBidangCustomUI();
 function statusOnline(){$("#statusOffline").textContent=navigator.onLine?"online · data lokal di HP ini":"offline · tetap bisa dipakai";}
 addEventListener("online",statusOnline);addEventListener("offline",statusOnline);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
