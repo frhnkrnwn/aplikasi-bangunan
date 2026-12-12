@@ -26,7 +26,22 @@ upah_pasang_bata:55000,upah_plester:20000,upah_acian:10000,upah_cor:120000,
 upah_plafon_gypsum:65000,upah_plafon_pvc:65000,upah_titik_lampu:100000,upah_titik_stopkontak:100000,
 upah_baja_ringan:60000,upah_cat:28000,upah_tukang_harian:190000,upah_kenek_harian:140000,
 multiplek_122x244:185000,kaso_5x7_4m:45000,paku_kg:20000,kawat_bendrat_kg:18000,
-upah_bekisting_kolom:75000,harga_galian_timbunan_m3:75000};
+upah_bekisting_kolom:75000,harga_galian_timbunan_m3:75000,
+pipa_pvc_bersih_4m:65000,pipa_pvc_kotor_4m:145000,fitting_pvc_bersih:8000,
+fitting_pvc_kotor:25000,lem_pvc_kaleng:35000,upah_titik_air_bersih:125000,
+upah_titik_air_kotor:150000,
+ac_unit_05pk:2800000,ac_unit_075pk:3300000,ac_unit_1pk:3800000,
+ac_unit_15pk:5500000,ac_unit_2pk:7500000,ac_unit_25pk:9500000,
+pipa_ac_per_m:125000,bracket_ac_set:75000,upah_pasang_ac:350000,
+besi_batang_6:38000,besi_batang_8:62000,besi_batang_10:95000,
+besi_batang_12:135000,besi_batang_13:160000,besi_batang_16:240000,
+besi_batang_19:340000,upah_rakit_besi_kg:3500,
+kusen_pintu_set:650000,kusen_jendela_set:450000,daun_pintu:850000,
+engsel_pintu:45000,kunci_pintu_set:175000,upah_pasang_kusen_pintu:200000,
+upah_pasang_kusen_jendela:150000,upah_pasang_daun_pintu:100000,
+hollow_galvanis_6m:135000,spandek_lembar:185000,polycarbonate_lembar:350000,
+sekrup_roofing:1200,cat_besi_kaleng:65000,upah_las_pagar_m2:150000,
+upah_las_kanopi_m2:175000};
 /* label, satuan, rentang pasar, sumber — tampil di menu Katalog Harga Indonesia */
 const HARGA_INFO = {
  bata_merah:["Bata merah","bh","Rp450–1.100/bh (median survei DKI Rp650)","Survei DCKTRP DKI 2026"],
@@ -78,7 +93,46 @@ const HARGA_INFO = {
  paku_kg:["Paku (ASUMSI bisa diubah)","kg","ASUMSI wajar Indonesia","ASUMSI batch3 12 Des 2026"],
  kawat_bendrat_kg:["Kawat bendrat (ASUMSI bisa diubah)","kg","ASUMSI wajar Indonesia","ASUMSI batch3 12 Des 2026"],
  upah_bekisting_kolom:["Upah bekisting kolom borongan (ASUMSI bisa diubah)","m²","ASUMSI borongan bekisting per m² luas bekisting","ASUMSI batch3 12 Des 2026"],
- harga_galian_timbunan_m3:["Harga galian/timbunan (ASUMSI bisa diubah)","m³","ASUMSI per m³, beda alat/akses tanah bisa jauh beda","ASUMSI batch3 12 Des 2026"]};
+ harga_galian_timbunan_m3:["Harga galian/timbunan (ASUMSI bisa diubah)","m³","ASUMSI per m³, beda alat/akses tanah bisa jauh beda","ASUMSI batch3 12 Des 2026"],
+ pipa_pvc_bersih_4m:["Pipa PVC air bersih 1/2 inci, batang 4 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, cek toko daerahmu","ASUMSI 12 Des 2026"],
+ pipa_pvc_kotor_4m:["Pipa PVC air kotor 3 inci, batang 4 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, cek toko daerahmu","ASUMSI 12 Des 2026"],
+ fitting_pvc_bersih:["Fitting PVC air bersih: knee/tee/sok (ASUMSI bisa diubah)","pcs","ASUMSI patokan awal Indonesia","ASUMSI 12 Des 2026"],
+ fitting_pvc_kotor:["Fitting PVC air kotor: knee/tee/sok (ASUMSI bisa diubah)","pcs","ASUMSI patokan awal Indonesia","ASUMSI 12 Des 2026"],
+ lem_pvc_kaleng:["Lem PVC per kaleng (ASUMSI bisa diubah)","kaleng","ASUMSI patokan awal Indonesia","ASUMSI 12 Des 2026"],
+ upah_titik_air_bersih:["Upah titik air bersih borongan (ASUMSI bisa diubah)","titik","ASUMSI borongan per titik, belum termasuk sanitair/keran","ASUMSI 12 Des 2026"],
+ upah_titik_air_kotor:["Upah titik air kotor borongan (ASUMSI bisa diubah)","titik","ASUMSI borongan per titik, belum termasuk kloset/floor drain","ASUMSI 12 Des 2026"],
+ ac_unit_05pk:["Unit AC 1/2 PK (ASUMSI bisa diubah)","unit","ASUMSI patokan awal Indonesia, beda merek beda jauh","ASUMSI 12 Des 2026"],
+ ac_unit_075pk:["Unit AC 3/4 PK (ASUMSI bisa diubah)","unit","ASUMSI patokan awal Indonesia, beda merek beda jauh","ASUMSI 12 Des 2026"],
+ ac_unit_1pk:["Unit AC 1 PK (ASUMSI bisa diubah)","unit","ASUMSI patokan awal Indonesia, beda merek beda jauh","ASUMSI 12 Des 2026"],
+ ac_unit_15pk:["Unit AC 1,5 PK (ASUMSI bisa diubah)","unit","ASUMSI patokan awal Indonesia, beda merek beda jauh","ASUMSI 12 Des 2026"],
+ ac_unit_2pk:["Unit AC 2 PK (ASUMSI bisa diubah)","unit","ASUMSI patokan awal Indonesia, beda merek beda jauh","ASUMSI 12 Des 2026"],
+ ac_unit_25pk:["Unit AC 2,5 PK (ASUMSI bisa diubah)","unit","ASUMSI patokan awal Indonesia, beda merek beda jauh","ASUMSI 12 Des 2026"],
+ pipa_ac_per_m:["Pipa AC per meter: tembaga + insulasi + kabel (ASUMSI bisa diubah)","m","ASUMSI satu set per meter lari","ASUMSI 12 Des 2026"],
+ bracket_ac_set:["Bracket outdoor AC per set (ASUMSI bisa diubah)","set","ASUMSI patokan awal Indonesia","ASUMSI 12 Des 2026"],
+ upah_pasang_ac:["Upah pasang AC per unit (ASUMSI bisa diubah)","unit","ASUMSI pasang standar, belum termasuk bobok/penambahan freon khusus","ASUMSI 12 Des 2026"],
+ besi_batang_6:["Besi tulangan Ø6, batang 12 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, harga besi ikut pasar","ASUMSI 12 Des 2026"],
+ besi_batang_8:["Besi tulangan Ø8, batang 12 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, harga besi ikut pasar","ASUMSI 12 Des 2026"],
+ besi_batang_10:["Besi tulangan Ø10, batang 12 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, harga besi ikut pasar","ASUMSI 12 Des 2026"],
+ besi_batang_12:["Besi tulangan Ø12, batang 12 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, harga besi ikut pasar","ASUMSI 12 Des 2026"],
+ besi_batang_13:["Besi tulangan Ø13 ulir, batang 12 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, harga besi ikut pasar","ASUMSI 12 Des 2026"],
+ besi_batang_16:["Besi tulangan Ø16 ulir, batang 12 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, harga besi ikut pasar","ASUMSI 12 Des 2026"],
+ besi_batang_19:["Besi tulangan Ø19 ulir, batang 12 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, harga besi ikut pasar","ASUMSI 12 Des 2026"],
+ upah_rakit_besi_kg:["Upah rakit besi tulangan (ASUMSI bisa diubah)","kg","ASUMSI borongan per kg besi terpasang","ASUMSI 12 Des 2026"],
+ kusen_pintu_set:["Kusen pintu kayu per set (ASUMSI bisa diubah)","set","ASUMSI patokan awal Indonesia, beda jenis kayu beda jauh","ASUMSI 12 Des 2026"],
+ kusen_jendela_set:["Kusen jendela kayu per set (ASUMSI bisa diubah)","set","ASUMSI patokan awal Indonesia, belum termasuk kaca","ASUMSI 12 Des 2026"],
+ daun_pintu:["Daun pintu kayu (ASUMSI bisa diubah)","unit","ASUMSI patokan awal Indonesia, beda model/kayu beda jauh","ASUMSI 12 Des 2026"],
+ engsel_pintu:["Engsel pintu (ASUMSI bisa diubah)","pcs","ASUMSI patokan awal Indonesia","ASUMSI 12 Des 2026"],
+ kunci_pintu_set:["Kunci + handel pintu per set (ASUMSI bisa diubah)","set","ASUMSI patokan awal Indonesia","ASUMSI 12 Des 2026"],
+ upah_pasang_kusen_pintu:["Upah pasang kusen pintu (ASUMSI bisa diubah)","unit","ASUMSI borongan per kusen terpasang","ASUMSI 12 Des 2026"],
+ upah_pasang_kusen_jendela:["Upah pasang kusen jendela (ASUMSI bisa diubah)","unit","ASUMSI borongan per kusen terpasang","ASUMSI 12 Des 2026"],
+ upah_pasang_daun_pintu:["Upah pasang daun pintu + engsel/kunci (ASUMSI bisa diubah)","unit","ASUMSI borongan per daun terpasang","ASUMSI 12 Des 2026"],
+ hollow_galvanis_6m:["Besi hollow galvanis 4x4, batang 6 m (ASUMSI bisa diubah)","batang","ASUMSI patokan awal Indonesia, harga besi ikut pasar","ASUMSI 12 Des 2026"],
+ spandek_lembar:["Atap spandek per lembar, tutup ±2,4 m² (ASUMSI bisa diubah)","lembar","ASUMSI lembar lebar efektif 0,8 m × panjang 3 m","ASUMSI 12 Des 2026"],
+ polycarbonate_lembar:["Atap polycarbonate per lembar, tutup ±2,1 m² (ASUMSI bisa diubah)","lembar","ASUMSI patokan awal Indonesia","ASUMSI 12 Des 2026"],
+ sekrup_roofing:["Sekrup roofing atap (ASUMSI bisa diubah)","pcs","ASUMSI patokan awal Indonesia","ASUMSI 12 Des 2026"],
+ cat_besi_kaleng:["Cat besi per kaleng (ASUMSI bisa diubah)","kaleng","ASUMSI 0,15 kaleng/m² rangka pagar/kanopi","ASUMSI 12 Des 2026"],
+ upah_las_pagar_m2:["Upah las pagar borongan (ASUMSI bisa diubah)","m²","ASUMSI borongan per m² pagar jadi","ASUMSI 12 Des 2026"],
+ upah_las_kanopi_m2:["Upah las kanopi borongan (ASUMSI bisa diubah)","m²","ASUMSI borongan per m² kanopi jadi","ASUMSI 12 Des 2026"]};
 const HARGA_UNIT_DINDING={"bata_merah_1/2":"bata_merah","bata_merah_1":"bata_merah",
  "bata_merah_1\u00bd":"bata_merah","batako_10":"batako","batako_15":"batako",
  "hebel_10":"hebel_10","hebel_15":"hebel_15","omni":"bata_merah"};
@@ -103,7 +157,12 @@ const KERAMIK_DUS={"20x20":[25,0.04],"25x25":[16,0.0625],"30x30":[11,0.09],"40x4
 const KERAMIK_HARGA_DUS={"20x20":45000,"25x25":55000,"30x30":65000,"40x40":85000,
  "50x50":110000,"60x60":135000,"80x80":220000,"100x100":320000,"120x60":200000,
  "20x40":60000,"25x50":75000}; /* mesin v1.2 ASUMSI; 60x60 = katalog Indonesia */
-const BERAT_BESI={6:0.222,8:0.395,10:0.617,12:0.888};
+const BERAT_BESI={6:0.222,8:0.395,10:0.617,12:0.888,13:1.042,16:1.578,19:2.226};
+/* pilihan AC: [PK, BTU/jam, kunci harga unit] — kebutuhan kasar 500 BTU/m2 */
+const PILIHAN_AC=[[0.5,5000,"ac_unit_05pk"],[0.75,7000,"ac_unit_075pk"],
+ [1,9000,"ac_unit_1pk"],[1.5,12000,"ac_unit_15pk"],[2,18000,"ac_unit_2pk"],
+ [2.5,24000,"ac_unit_25pk"]];
+const labelPK=pk=>String(pk).replace(".",",").replace("0,5","1/2").replace("0,75","3/4");
 const BONDEK_MM={"W-1000":1000,"W-800":800,"YR-40":940};
 const KALKULATOR = {
  beton:{nama:"Beton K-225",keahlian:["batu","besi"],input:[["volume_m3","Volume (m³)","number"]],
@@ -274,6 +333,155 @@ const KALKULATOR = {
    `luas bekisting = keliling 2×(${P}+${L})=${keliling.toFixed(2)} m × tinggi ${tinggi} m × ${jumlah} kolom = ${luas} m²; multiplek 122×244 cm + sisa potong 5%; kaso/paku/kawat/upah ASUMSI berlabel bisa diubah di Katalog Harga Indonesia`);
    h.kelilingKolom=+keliling.toFixed(2);h.luasBekisting=luas;
    h.perM2=luas?Math.round(h.total/luas):0;h.upahPerM2=upahM2;return h;}},
+ plumbing:{nama:"Plumbing / pipa air bersih & kotor",keahlian:["plumbing"],
+  input:[["titik_bersih","Titik air bersih (keran/shower/wastafel)","number"],
+         ["titik_kotor","Titik air kotor (kloset/floor drain/wastafel buang)","number"]],
+  hitung(p){const bersih=Math.max(0,Math.round(+p.titik_bersih||0)),
+    kotor=Math.max(0,Math.round(+p.titik_kotor||0));
+   // ASUMSI patokan awal: pipa bersih 6 m/titik, pipa kotor 5 m/titik,
+   // fitting 6 pcs/titik bersih + 5 pcs/titik kotor, lem 1 kaleng/10 titik.
+   const pipaBersihM=bersih*6,pipaKotorM=kotor*5;
+   const batangBersih=Math.ceil(pipaBersihM/4),batangKotor=Math.ceil(pipaKotorM/4);
+   const fittingBersih=bersih*6,fittingKotor=kotor*5;
+   const lem=Math.ceil((bersih+kotor)/10);
+   const bahan=[];
+   if(bersih)bahan.push(
+    ["Pipa PVC air bersih 1/2 inci (4 m)",batangBersih,"batang",
+     batangBersih*harga("pipa_pvc_bersih_4m"),
+     `6 m/titik × ${bersih} titik = ${pipaBersihM} m ÷ batang 4 m (ASUMSI)`,pipaBersihM,"m"],
+    ["Fitting PVC air bersih",fittingBersih,"pcs",
+     fittingBersih*harga("fitting_pvc_bersih"),
+     `6 pcs/titik knee/tee/sok (ASUMSI)`,fittingBersih,"pcs"]);
+   if(kotor)bahan.push(
+    ["Pipa PVC air kotor 3 inci (4 m)",batangKotor,"batang",
+     batangKotor*harga("pipa_pvc_kotor_4m"),
+     `5 m/titik × ${kotor} titik = ${pipaKotorM} m ÷ batang 4 m (ASUMSI)`,pipaKotorM,"m"],
+    ["Fitting PVC air kotor",fittingKotor,"pcs",
+     fittingKotor*harga("fitting_pvc_kotor"),
+     `5 pcs/titik knee/tee/sok (ASUMSI)`,fittingKotor,"pcs"]);
+   if(lem)bahan.push(["Lem PVC",lem,"kaleng",lem*harga("lem_pvc_kaleng"),
+     `1 kaleng per 10 titik (ASUMSI)`,+((bersih+kotor)/10).toFixed(2),"kaleng"]);
+   return hasil(`Plumbing ${bersih} titik bersih + ${kotor} titik kotor`,
+    "titik",bersih+kotor,bahan,
+    rupiah100(bersih*harga("upah_titik_air_bersih"))
+     +rupiah100(kotor*harga("upah_titik_air_kotor")),
+    "ASUMSI patokan awal bisa diubah di Katalog Harga Indonesia: pipa bersih 6 m/titik, kotor 5 m/titik, fitting 6+5 pcs/titik; belum termasuk keran, kloset, floor drain, toren, dan pompa — ukur jalur pipa asli sebelum beli");}},
+ ac:{nama:"AC ruangan (PK dari luas)",keahlian:["ac"],
+  input:[["panjang_ruang","Panjang ruangan (m)","number"],
+         ["lebar_ruang","Lebar ruangan (m)","number"],
+         ["jumlah_ruangan","Berapa ruangan seperti ini?","number"],
+         ["pipa_per_unit","Panjang pipa AC per unit (m)","number"]],
+  hitung(p){const panjang=+p.panjang_ruang||0,lebar=+p.lebar_ruang||0,
+    jumlah=Math.max(0,Math.round(+p.jumlah_ruangan||0)),
+    pipaPerUnit=+p.pipa_per_unit||5;
+   const luas=+(panjang*lebar).toFixed(2);
+   const btu=Math.round(luas*500);
+   const pilihan=PILIHAN_AC.find(([,kapasitas])=>kapasitas>=btu)
+     ||PILIHAN_AC[PILIHAN_AC.length-1];
+   const [pk,kapasitas,kunciHarga]=pilihan;
+   const pipaM=+(pipaPerUnit*jumlah).toFixed(2);
+   const h=hasil(`AC ${labelPK(pk)} PK untuk ruangan ${panjang}×${lebar} m, ${jumlah} unit`,
+    "unit",jumlah,[
+   [`Unit AC ${labelPK(pk)} PK`,jumlah,"unit",jumlah*harga(kunciHarga),
+    `luas ${luas} m² × 500 BTU/m² = ${btu.toLocaleString("id-ID")} BTU/jam → naik ke ${labelPK(pk)} PK (${kapasitas.toLocaleString("id-ID")} BTU/jam)`,
+    jumlah,"unit"],
+   ["Pipa AC (tembaga + insulasi + kabel)",pipaM,"m",
+    rupiah100(pipaM*harga("pipa_ac_per_m")),
+    `${pipaPerUnit} m/unit × ${jumlah} unit (ASUMSI jarak indoor-outdoor)`,pipaM,"m"],
+   ["Bracket outdoor AC",jumlah,"set",jumlah*harga("bracket_ac_set"),
+    "1 set per unit",jumlah,"set"]],
+   rupiah100(jumlah*harga("upah_pasang_ac")),
+   "kebutuhan kasar 500 BTU/m² (ruangan panas/ramai/kaca besar bisa perlu naik 1 ukuran); harga unit/pipa/bracket/upah ASUMSI bisa diubah di Katalog Harga Indonesia; belum termasuk bobok tembok dan penambahan freon khusus");
+   h.luasRuangan=luas;h.btu=btu;h.pk=pk;return h;}},
+ besi_tulangan:{nama:"Besi tulangan (batang 12 m + berat)",keahlian:["besi","batu"],
+  input:[["diameter_besi","Diameter besi","select",
+          [6,8,10,12,13,16,19].map(d=>[String(d),"Ø"+d+" mm"])],
+         ["panjang_total","Total panjang besi dibutuhkan (m)","number"]],
+  hitung(p){const dia=+p.diameter_besi||10,panjang=+p.panjang_total||0;
+   const beratPerM=BERAT_BESI[dia]||0.617;
+   const panjangDenganSisa=+(panjang*1.05).toFixed(2);
+   const batang=Math.ceil(panjangDenganSisa/12);
+   const berat=+(panjang*beratPerM).toFixed(2);
+   const bendratTeoritis=+(berat*0.025).toFixed(2);
+   const bendrat=Math.ceil(bendratTeoritis);
+   const h=hasil(`Besi tulangan Ø${dia}, total ${panjang} m`,"kg",berat,[
+   [`Besi tulangan Ø${dia} (12 m)`,batang,"batang",
+    batang*harga("besi_batang_"+dia),
+    `${panjang} m + sisa potong 5% = ${panjangDenganSisa} m ÷ batang 12 m, dibulatkan ke atas`,
+    panjangDenganSisa,"m"],
+   ["Kawat bendrat",bendrat,"kg",bendrat*harga("kawat_bendrat_kg"),
+    `2,5% berat besi ${berat} kg = ${bendratTeoritis} kg, dibulatkan ke atas`,
+    bendratTeoritis,"kg"]],
+   rupiah100(berat*harga("upah_rakit_besi_kg")),
+   `berat Ø${dia} = ${beratPerM} kg/m (tabel berat besi) × ${panjang} m = ${berat} kg; sisa potong 5% dan bendrat 2,5% ASUMSI; harga batang/upah rakit ASUMSI bisa diubah di Katalog Harga Indonesia`);
+   h.beratKg=berat;h.batang=batang;return h;}},
+ kayu_kusen:{nama:"Kayu / kusen pintu & jendela",keahlian:["kayu"],
+  input:[["kusen_pintu","Kusen pintu (set)","number"],
+         ["kusen_jendela","Kusen jendela (set)","number"],
+         ["daun_pintu","Daun pintu (unit)","number"]],
+  hitung(p){const kp=Math.max(0,Math.round(+p.kusen_pintu||0)),
+    kj=Math.max(0,Math.round(+p.kusen_jendela||0)),
+    daun=Math.max(0,Math.round(+p.daun_pintu||0));
+   const engsel=daun*3;
+   const bahan=[];
+   if(kp)bahan.push(["Kusen pintu kayu",kp,"set",kp*harga("kusen_pintu_set"),
+     "1 set per lubang pintu",kp,"set"]);
+   if(kj)bahan.push(["Kusen jendela kayu",kj,"set",kj*harga("kusen_jendela_set"),
+     "1 set per lubang jendela, belum termasuk kaca",kj,"set"]);
+   if(daun)bahan.push(
+    ["Daun pintu kayu",daun,"unit",daun*harga("daun_pintu"),
+     "1 unit per pintu",daun,"unit"],
+    ["Engsel pintu",engsel,"pcs",engsel*harga("engsel_pintu"),
+     "3 pcs per daun pintu (ASUMSI)",engsel,"pcs"],
+    ["Kunci + handel pintu",daun,"set",daun*harga("kunci_pintu_set"),
+     "1 set per daun pintu",daun,"set"]);
+   return hasil(`Kusen pintu ${kp} + kusen jendela ${kj} + daun pintu ${daun}`,
+    "unit",kp+kj,bahan,
+    rupiah100(kp*harga("upah_pasang_kusen_pintu"))
+     +rupiah100(kj*harga("upah_pasang_kusen_jendela"))
+     +rupiah100(daun*harga("upah_pasang_daun_pintu")),
+    "harga kusen/daun/engsel/kunci dan upah ASUMSI bisa diubah di Katalog Harga Indonesia — beda jenis kayu dan model beda jauh; belum termasuk kaca jendela, cat/finishing, dan tarikan tambahan");}},
+ pagar_kanopi:{nama:"Pagar / kanopi las (hollow + atap)",keahlian:["las"],
+  input:[["jenis_las","Jenis pekerjaan","select",
+          [["kanopi","Kanopi"],["pagar","Pagar"]]],
+         ["panjang_las","Panjang (m)","number"],
+         ["tinggi_las","Lebar kanopi / tinggi pagar (m)","number"],
+         ["penutup_las","Penutup atap (pagar pilih tanpa)","select",
+          [["spandek","Spandek"],["polycarbonate","Polycarbonate"],
+           ["tanpa","Tanpa penutup"]]]],
+  hitung(p){const jenis=p.jenis_las==="pagar"?"pagar":"kanopi";
+   const panjang=+p.panjang_las||0,tinggi=+p.tinggi_las||0;
+   const luas=+(panjang*tinggi).toFixed(2);
+   const penutup=jenis==="pagar"?"tanpa":(p.penutup_las||"spandek");
+   // ASUMSI rangka hollow: pagar 3,0 m/m2 (tiang+palang+jeruji rapat),
+   // kanopi 2,5 m/m2 (rangka + gording).
+   const koefisien=jenis==="pagar"?3.0:2.5;
+   const hollowM=+(luas*koefisien).toFixed(2);
+   const batang=Math.ceil(hollowM/6);
+   const bahan=[["Besi hollow galvanis 4x4 (6 m)",batang,"batang",
+     batang*harga("hollow_galvanis_6m"),
+     `rangka ${koefisien.toLocaleString("id-ID")} m/m² × ${luas} m² = ${hollowM} m ÷ batang 6 m (ASUMSI kerapatan rangka)`,
+     hollowM,"m"]];
+   if(penutup!=="tanpa"){
+     const luasLembar=penutup==="spandek"?2.4:2.1;
+     const lembar=Math.ceil(luas*1.05/luasLembar);
+     const sekrup=Math.ceil(luas*8);
+     bahan.push(
+      [penutup==="spandek"?"Atap spandek":"Atap polycarbonate",lembar,"lembar",
+       lembar*harga(penutup==="spandek"?"spandek_lembar":"polycarbonate_lembar"),
+       `${luas} m² + tumpang tindih 5% ÷ ${luasLembar.toLocaleString("id-ID")} m²/lembar (ASUMSI)`,
+       +(luas*1.05/luasLembar).toFixed(2),"lembar"],
+      ["Sekrup roofing",sekrup,"pcs",sekrup*harga("sekrup_roofing"),
+       "8 pcs/m² (ASUMSI)",luas*8,"pcs"]);}
+   const catTeoritis=+(luas*0.15).toFixed(2),cat=Math.ceil(catTeoritis);
+   bahan.push(["Cat besi",cat,"kaleng",cat*harga("cat_besi_kaleng"),
+     `0,15 kaleng/m² × ${luas} m² (ASUMSI)`,catTeoritis,"kaleng"]);
+   const upahM2=harga(jenis==="pagar"?"upah_las_pagar_m2":"upah_las_kanopi_m2");
+   const h=hasil(`${jenis==="pagar"?"Pagar":"Kanopi"} las ${panjang}×${tinggi} m`
+     +(penutup==="tanpa"?"":` atap ${penutup}`),
+    "m2",luas,bahan,rupiah100(luas*upahM2),
+    `luas ${panjang}×${tinggi} = ${luas} m²; rangka hollow, penutup, sekrup, cat, dan upah las ${rp(upahM2)}/m² ASUMSI bisa diubah di Katalog Harga Indonesia; belum termasuk pondasi tiang, roda/rel pagar geser, dan talang air`);
+   h.perM2=luas?Math.round(h.total/luas):0;return h;}},
 };
 function teksKalkulatorWA(h,namaProyek){
   return `Hitungan ${h.pekerjaan}${namaProyek?` — ${namaProyek}`:""}\n`+
@@ -384,6 +592,7 @@ function stateKosong(){return {versi:4,ruangan:[],foto:[],harga:{...HARGA_AWAL},
   hargaJasa:HARGA_JASA_AWAL.map(j=>({...j})),skemaTermin:{...SKEMA_TERMIN_AWAL},
   estimasiCepat:{...ESTIMASI_AWAL},punchList:[],intakeLahan:[],galianTimbunan:[],
   tarifBorong:TARIF_BORONG_AWAL.map(t=>({...t})),setoranBorong:[],gpsTerakhir:null,
+  requestMaterial:[],
   belanjaDicek:{},proyek:[],pekerja:[],absen:[],kasbon:[],
   periode:[],rab:[],rap:[],material:[],stok:[],progres:[],kas:[],termin:[],vendor:[],
   dokumen:[],jadwal:[],borongan:[],demo:false};}
@@ -451,6 +660,12 @@ function seedDemo(){ const s=stateKosong(); s.demo=true;
     {id:uid(),proyekId:pid,nama:"Timbunan urugan contoh (demo)",jenis:"timbunan",
      panjang:8,lebar:3,dalam:0.5});
   s.proyek[0].hargaGalianM3=75000;
+  s.requestMaterial.push({id:uid(),proyekId:pid,materialId:mid,
+    namaMaterial:"Board gypsum 1.2x2.4m",satuan:"lembar",jumlah:10,
+    keperluan:"Plafon kamar kurang (demo)",peminta:"Budi Plafon (demo)",
+    tanggal:hariIni(),status:"menunggu",hargaPerkiraan:88000,
+    jumlahDiterima:0,riwayat:[{status:"menunggu",tanggal:hariIni(),
+      catatan:"Request dibuat (demo)"}]});
   return s;}
 function ruanganDemo(pid){return [
  {id:uid(),proyekId:pid,nama:"Ruang tamu (demo)",panjang:4,lebar:3,tinggi:3,
@@ -474,6 +689,7 @@ async function muatState(){ await idb.buka(); const mentah=await idb.get("bangun
   migrasiBidangTingkat(S); S.belanjaDicek=S.belanjaDicek||{};
   S.ruangan=S.ruangan||[]; S.foto=S.foto||[]; S.punchList=S.punchList||[];
   S.intakeLahan=S.intakeLahan||[]; S.galianTimbunan=S.galianTimbunan||[];
+  S.requestMaterial=S.requestMaterial||[];
   S.stok=S.stok||[]; // gerakan lama tanpa pemasok/surat jalan/harga tetap terbaca
   if(!S.tarifBorong||!S.tarifBorong.length)S.tarifBorong=TARIF_BORONG_AWAL.map(t=>({...t}));
   S.setoranBorong=S.setoranBorong||[]; S.gpsTerakhir=S.gpsTerakhir||null;
@@ -1270,6 +1486,126 @@ function batalkanGerakanStok(id){
   x.batal=true;
   if(stokSekarang(x.proyekId,x.materialId)<0){x.batal=false;return null;}
   x.batalTanggal=hariIni();simpan();return x;}
+
+/* ---------- request material: minta -> disetujui/ditolak -> PO ->
+   barang datang masuk stok (alur sederhana tombol besar) ---------- */
+const LABEL_STATUS_REQUEST={menunggu:"⏳ Menunggu persetujuan",
+ disetujui:"✅ Disetujui, belum dipesan",ditolak:"⛔ Ditolak",
+ dipesan:"🧾 Sudah dipesan (PO), menunggu barang datang",
+ diterima_sebagian:"📦 Barang datang sebagian, sisa menyusul",
+ diterima:"📦 Barang sudah masuk stok",batal:"↩️ Dibatalkan"};
+function catatRiwayatRequest(r,status,catatan){
+  r.riwayat=r.riwayat||[];
+  r.riwayat.push({status,tanggal:hariIni(),catatan:catatan||""});}
+function tambahRequestMaterial(data={}){
+  const material=data.materialId
+    ?S.material.find(m=>m.id===data.materialId&&!m.terhapus):null;
+  const namaMaterial=String(material?.nama||data.namaMaterial||"").trim();
+  const jumlah=+data.jumlah||0;
+  if(!namaMaterial||jumlah<=0)return null;
+  const r={id:uid(),proyekId:data.proyekId||proyekAktif,
+    materialId:material?.id||null,namaMaterial,
+    satuan:String(material?.satuan||data.satuan||"pcs").trim()||"pcs",
+    jumlah,keperluan:String(data.keperluan||"").trim(),
+    peminta:String(data.peminta||"").trim(),
+    tanggal:data.tanggal||hariIni(),status:"menunggu",
+    hargaPerkiraan:+data.hargaPerkiraan>0?+data.hargaPerkiraan
+      :(material?.harga||0),
+    pemasok:"",nomorPO:"",jumlahDiterima:0,riwayat:[]};
+  catatRiwayatRequest(r,"menunggu",
+    r.peminta?`Diminta oleh ${r.peminta}`:"Request dibuat");
+  S.requestMaterial.push(r);simpan();return r;}
+function editRequestMaterial(id,ubah={}){
+  const r=S.requestMaterial.find(x=>x.id===id);
+  if(!r||r.status!=="menunggu")return null; // sudah diproses: buat request baru
+  if(ubah.namaMaterial!=null&&String(ubah.namaMaterial).trim()
+      &&!r.materialId)r.namaMaterial=String(ubah.namaMaterial).trim();
+  if(ubah.satuan!=null&&String(ubah.satuan).trim()&&!r.materialId)
+    r.satuan=String(ubah.satuan).trim();
+  if(ubah.jumlah!=null&&+ubah.jumlah>0)r.jumlah=+ubah.jumlah;
+  if(ubah.keperluan!=null)r.keperluan=String(ubah.keperluan).trim();
+  if(ubah.peminta!=null)r.peminta=String(ubah.peminta).trim();
+  if(ubah.hargaPerkiraan!=null&&+ubah.hargaPerkiraan>=0)
+    r.hargaPerkiraan=+ubah.hargaPerkiraan;
+  simpan();return r;}
+function hapusRequestMaterial(id){
+  const r=S.requestMaterial.find(x=>x.id===id);
+  if(!r||["diterima","diterima_sebagian"].includes(r.status))return false;
+  // barang sudah masuk stok tidak boleh dihapus diam-diam
+  S.requestMaterial=S.requestMaterial.filter(x=>x.id!==id);
+  simpan();return true;}
+function setujuiRequestMaterial(id,data={}){
+  const r=S.requestMaterial.find(x=>x.id===id);
+  if(!r||r.status!=="menunggu")return null;
+  if(+data.hargaPerkiraan>0)r.hargaPerkiraan=+data.hargaPerkiraan;
+  if(data.pemasok!=null&&String(data.pemasok).trim())
+    r.pemasok=String(data.pemasok).trim();
+  r.status="disetujui";
+  catatRiwayatRequest(r,"disetujui",data.catatan||"Disetujui mandor/kontraktor");
+  simpan();return r;}
+function tolakRequestMaterial(id,alasan=""){
+  const r=S.requestMaterial.find(x=>x.id===id);
+  if(!r||r.status!=="menunggu")return null;
+  r.status="ditolak";r.alasanTolak=String(alasan||"").trim();
+  catatRiwayatRequest(r,"ditolak",r.alasanTolak||"Ditolak");
+  simpan();return r;}
+function buatPORequestMaterial(id,data={}){
+  const r=S.requestMaterial.find(x=>x.id===id);
+  if(!r||r.status!=="disetujui")return null;
+  if(data.pemasok!=null&&String(data.pemasok).trim())
+    r.pemasok=String(data.pemasok).trim();
+  if(+data.hargaSatuan>0)r.hargaPerkiraan=+data.hargaSatuan;
+  r.nomorPO=String(data.nomorPO||"").trim()
+    ||"PO-"+hariIni().replace(/-/g,"")+"-"+r.id.slice(0,4).toUpperCase();
+  r.totalPO=Math.round(r.jumlah*(r.hargaPerkiraan||0));
+  r.status="dipesan";
+  catatRiwayatRequest(r,"dipesan",
+    `PO ${r.nomorPO}${r.pemasok?` ke ${r.pemasok}`:""}`);
+  simpan();return r;}
+function terimaRequestMaterial(id,data={}){
+  const r=S.requestMaterial.find(x=>x.id===id);
+  if(!r||!["dipesan","diterima_sebagian"].includes(r.status))return null;
+  const sisa=r.jumlah-(r.jumlahDiterima||0);
+  const datang=data.jumlahDiterima!=null?+data.jumlahDiterima:sisa;
+  if(!(datang>0)||datang>sisa)return null;
+  // material belum terdaftar: daftarkan dulu, baru stoknya masuk
+  let material=r.materialId?S.material.find(m=>m.id===r.materialId):null;
+  if(!material){
+    material=tambahMaterialBaru({nama:r.namaMaterial,satuan:r.satuan,
+      harga:+data.hargaSatuan>0?+data.hargaSatuan:(r.hargaPerkiraan||0),
+      stokMinimum:0});
+    if(!material)return null;
+    r.materialId=material.id;}
+  const hargaSatuan=+data.hargaSatuan>0?+data.hargaSatuan:(r.hargaPerkiraan||0);
+  const gerakan=tambahGerakanStok({proyekId:r.proyekId,materialId:material.id,
+    jenis:"masuk",jumlah:datang,tanggal:data.tanggal||hariIni(),
+    pemasok:String(data.pemasok||r.pemasok||"").trim(),
+    suratJalan:String(data.suratJalan||"").trim(),hargaSatuan});
+  if(!gerakan)return null;
+  r.jumlahDiterima=+( (r.jumlahDiterima||0)+datang ).toFixed(2);
+  r.stokTerakhirId=gerakan.id;
+  r.status=r.jumlahDiterima>=r.jumlah?"diterima":"diterima_sebagian";
+  catatRiwayatRequest(r,r.status,
+    `Barang datang ${datang} ${r.satuan} masuk stok`
+    +(data.suratJalan?`, surat jalan ${data.suratJalan}`:"")
+    +` (total diterima ${r.jumlahDiterima} dari ${r.jumlah})`);
+  simpan();return r;}
+function batalkanRequestMaterial(id,alasan=""){
+  const r=S.requestMaterial.find(x=>x.id===id);
+  if(!r||!["menunggu","disetujui","dipesan"].includes(r.status))return null;
+  r.status="batal";
+  catatRiwayatRequest(r,"batal",String(alasan||"").trim()||"Dibatalkan");
+  simpan();return r;}
+function teksRequestMaterialWA(r,namaProyek){
+  const judul=r.status==="dipesan"||r.nomorPO
+    ?`Pesanan barang (PO ${r.nomorPO||"-"})`:"Minta barang";
+  return `${judul}${namaProyek?` — ${namaProyek}`:""}\n`+
+   `- Barang: ${r.namaMaterial}\n- Jumlah: ${r.jumlah} ${r.satuan}\n`+
+   (r.keperluan?`- Buat apa: ${r.keperluan}\n`:"")+
+   (r.peminta?`- Diminta oleh: ${r.peminta}\n`:"")+
+   (r.pemasok?`- Toko/pemasok: ${r.pemasok}\n`:"")+
+   (r.hargaPerkiraan?`- Perkiraan: ${rp(r.hargaPerkiraan)}/${r.satuan} × ${r.jumlah} = ${rp(Math.round(r.jumlah*r.hargaPerkiraan))}\n`:"")+
+   `- Status: ${LABEL_STATUS_REQUEST[r.status]||r.status}`;}
 
 /* laporan foto progress 0/50/100% per pekerjaan */
 const TAHAP_FOTO_PROGRESS=[0,50,100];
@@ -2439,10 +2775,16 @@ window.kalkulatorKeRAB=()=>{if(!hasilKalkulator)return;const h=hasilKalkulator;
    bahan:h.bahan,material:h.material,upah:h.upah});simpan();toast("Masuk RAB + daftar belanja");};
 const NILAI_AWAL_INPUT={sisi_plester:2,lebar_atas:0.30,lebar_bawah:0.70,tinggi:0.80,harga_m3:854250,
  p_kolom:0.30,l_kolom:0.30,tinggi_kolom:3.5,jumlah_kolom:10,
+ titik_bersih:4,titik_kotor:3,panjang_ruang:4,lebar_ruang:3,jumlah_ruangan:1,
+ pipa_per_unit:5,panjang_total:120,kusen_pintu:1,kusen_jendela:2,daun_pintu:1,
+ panjang_las:5,tinggi_las:3,
  wastage_pct:0.05,lapis:2,plamir_kg_m2:0.15,jarak_x_mm:150,jarak_y_mm:200,lapis:1,tebal_cm:12};
+const PILIHAN_AWAL_INPUT={ukuran:"60x60",dia_x_mm:"10",dia_y_mm:"8",
+ daya_sebar:"11",plamir:"ya",diameter_besi:"10",jenis_las:"kanopi",
+ penutup_las:"spandek"};
 function isiInputKalkulator(){const el=$("#klJenis");if(!el)return;const jenis=el.value;window._klJenis=jenis;
   $("#klInput").innerHTML=KALKULATOR[jenis].input.map(([k,label,tipe,opsi])=>tipe==="select"
-   ?`<label>${label}</label><select id="kl_${k}">${opsi.map(([v,t])=>`<option value="${v}" ${String(v)===(k==="ukuran"?"60x60":k==="dia_x_mm"?"10":k==="dia_y_mm"?"8":k==="daya_sebar"?"11":k==="plamir"?"ya":"")?"selected":""}>${t}</option>`).join("")}</select>`
+   ?`<label>${label}</label><select id="kl_${k}">${opsi.map(([v,t])=>`<option value="${v}" ${String(v)===(PILIHAN_AWAL_INPUT[k]||"")?"selected":""}>${t}</option>`).join("")}</select>`
    :`<label>${label}</label><input id="kl_${k}" type="number" step="any" value="${NILAI_AWAL_INPUT[k]??""}">`).join("");}
 function paramsKalkulator(jenis){const params={};
   KALKULATOR[jenis].input.forEach(([k,,tipe])=>{const el=$("#kl_"+k);
@@ -2496,11 +2838,16 @@ function daftarBelanjaItems(items){
     if(g.satuanBeli==="sak"&&g.satuanTeoritis==="kg"){
       g.beli=Math.ceil(g.teoritis/50); g.biaya=g.beli*harga("semen_sak");}
     else if(g.satuanBeli==="batang"&&g.satuanTeoritis==="m"){
-      const panjang=/hollow|kaso/.test(g.nama.toLowerCase())?4:6;
+      // panjang batang beda per bahan: besi tulangan 12 m, hollow
+      // galvanis/kanal/reng 6 m, hollow plafon/kaso/pipa PVC 4 m
+      const namaKecil=g.nama.toLowerCase();
+      const panjang=/besi tulangan/.test(namaKecil)?12
+        :/galvanis|kanal|reng/.test(namaKecil)?6
+        :/hollow|kaso|pvc/.test(namaKecil)?4:6;
       g.beli=Math.ceil(g.teoritis/panjang); g.biaya=g.beli*g.hargaSatuan;}
     else if(g.satuanBeli==="kaleng"&&g.satuanTeoritis==="liter"){
       g.beli=Math.ceil(g.teoritis/5); g.biaya=g.beli*g.hargaSatuan;}
-    else if(["lembar","bh","pcs","dus","kg","m"].includes(g.satuanBeli)){
+    else if(["lembar","bh","pcs","dus","kg","m","unit","set","kaleng"].includes(g.satuanBeli)){
       g.beli=Math.ceil(g.beli); g.biaya=g.beli*g.hargaSatuan;}
     g.teoritis=+g.teoritis.toFixed(2); return g;})
     .sort((a,b)=>a.nama.localeCompare(b.nama));
@@ -2860,6 +3207,7 @@ function vLainnya(){const p=proyek();
     .slice().sort((a,b)=>String(b.tanggal||"").localeCompare(String(a.tanggal||"")));
   const editKasUI=daftarKas.find(k=>k.id===window._editKas);
   return `<h1>Lainnya</h1>${pilihanProyek()}
+  ${vRequestMaterial()}
   <div class="kartu"><h2>Material & stok proyek</h2>
   ${stokPer.length?stokPer.map(({m,stok})=>{const riwayatHarga=riwayatHargaMaterial(m.id,p.id);
    const hargaTerakhir=riwayatHarga[riwayatHarga.length-1];return `<div class="kartu-orang">
@@ -2997,6 +3345,128 @@ function vLainnya(){const p=proyek();
   <label>Impor JSON</label><input id="imporFile" type="file" accept="application/json">
   <button class="kecil sekunder" onclick="imporJSON()">⬆️ Impor</button>
   <button class="kecil sekunder" onclick="hapusDemo()">Hapus data demo, mulai kosong</button></div>`;}
+/* request material: minta -> setujui/tolak -> PO -> barang datang
+   masuk stok. Tombol besar, bahasa lapangan, status selalu kelihatan. */
+function vRequestMaterial(){const p=proyek();if(!p)return "";
+  const daftar=(S.requestMaterial||[]).filter(r=>r.proyekId===p.id)
+    .slice().sort((a,b)=>String(b.tanggal||"").localeCompare(String(a.tanggal||"")));
+  const bahanTerdaftar=S.material.filter(m=>!m.terhapus);
+  const editReq=daftar.find(r=>r.id===window._editRequest);
+  const tombolStatus=r=>{
+    if(!internal())return "";
+    if(r.status==="menunggu")return `<div class="baris-tombol">
+      <button onclick="setujuiRequestUI('${r.id}')">✅ Setujui</button>
+      <button class="bahaya" onclick="tolakRequestUI('${r.id}')">⛔ Tolak</button></div>
+      <div class="baris-tombol">
+      <button class="sekunder" onclick="window._editRequest='${r.id}';render();gulirKe('formRequest')">✏️ Ubah request</button>
+      <button class="bahaya" onclick="hapusRequestUI('${r.id}')">🗑 Hapus request</button></div>`;
+    if(r.status==="disetujui")return `<div class="baris-tombol">
+      <button onclick="buatPORequestUI('${r.id}')">🧾 Buat PO / catatan beli</button>
+      <button class="sekunder" onclick="batalkanRequestUI('${r.id}')">↩️ Batalkan</button></div>`;
+    if(r.status==="dipesan"||r.status==="diterima_sebagian")
+      return `<div class="baris-tombol">
+      <button onclick="terimaRequestUI('${r.id}')">📦 Barang datang, masukkan ke stok</button>
+      ${r.status==="dipesan"?`<button class="sekunder" onclick="batalkanRequestUI('${r.id}')">↩️ Batalkan pesanan</button>`:""}</div>`;
+    if(r.status==="ditolak"||r.status==="batal")
+      return `<div class="baris-tombol">
+      <button class="bahaya" onclick="hapusRequestUI('${r.id}')">🗑 Hapus request</button></div>`;
+    return "";};
+  return `<div class="kartu"><h2>🙋 Minta Barang (Request Material)</h2>
+  <p class="besar">Alurnya: <strong>minta barang → disetujui → dibuatkan PO →
+  barang datang langsung masuk stok</strong>. Tidak ada lagi minta barang
+  cuma lewat omongan yang gampang lupa.</p>
+  ${daftar.length?daftar.map(r=>`<div class="kartu-orang">
+   <div class="nama-orang">${esc(r.namaMaterial)} — ${r.jumlah} ${esc(r.satuan)}</div>
+   <div class="besar"><span class="badge">${esc(LABEL_STATUS_REQUEST[r.status]||r.status)}</span></div>
+   <div class="besar">Diminta ${fmtTanggalID(r.tanggal)}${r.peminta?` oleh ${esc(r.peminta)}`:""}
+    ${r.keperluan?`<br>Buat apa: ${esc(r.keperluan)}`:""}
+    ${r.hargaPerkiraan?`<br>Perkiraan ${rp(r.hargaPerkiraan)}/${esc(r.satuan)} × ${r.jumlah} = <strong>${rp(Math.round(r.jumlah*r.hargaPerkiraan))}</strong>`:""}
+    ${r.nomorPO?`<br>PO: <strong>${esc(r.nomorPO)}</strong>${r.pemasok?` · toko ${esc(r.pemasok)}`:""}`:""}
+    ${r.jumlahDiterima?`<br>Sudah datang: ${r.jumlahDiterima} dari ${r.jumlah} ${esc(r.satuan)}`:""}
+    ${r.alasanTolak?`<br>Alasan ditolak: ${esc(r.alasanTolak)}`:""}</div>
+   ${tombolStatus(r)}
+   <div class="baris-tombol">
+    <button class="sekunder" onclick="kirimWARequestUI('${r.id}')">Kirim via WhatsApp</button>
+   </div>
+   <details class="lipat"><summary>Riwayat request ini</summary>
+    ${(r.riwayat||[]).map(h=>`<div class="besar">${fmtTanggalID(h.tanggal)} · ${esc(LABEL_STATUS_REQUEST[h.status]||h.status)}${h.catatan?` — ${esc(h.catatan)}`:""}</div>`).join("")}
+   </details></div>`).join(""):'<p class="besar">Belum ada yang minta barang.</p>'}
+  ${internal()?`<details class="lipat" id="formRequest" ${editReq?"open":""}>
+   <summary>${editReq?"✏️ Ubah request":"➕ Minta barang baru"}</summary>
+   ${editReq?"":`<label>Barang yang sudah terdaftar (atau kosongkan, tulis nama baru di bawah)</label>
+   <select id="rqMaterial"><option value="">— barang baru, tulis nama di bawah —</option>
+   ${bahanTerdaftar.map(m=>`<option value="${m.id}">${esc(m.nama)} (${esc(m.satuan)})</option>`).join("")}</select>
+   <label>Nama barang baru (kalau belum terdaftar)</label>
+   <input id="rqNamaBaru" placeholder="mis. Semen 50 kg">
+   <label>Satuan barang baru</label><input id="rqSatuan" value="pcs">`}
+   <label>Jumlah yang diminta</label>
+   <input id="rqJumlah" type="number" step="any" min="0" value="${editReq?.jumlah??""}">
+   <label>Buat apa barangnya?</label>
+   <input id="rqKeperluan" value="${esc(editReq?.keperluan||"")}" placeholder="mis. plafon kamar kurang">
+   <label>Siapa yang minta?</label>
+   <input id="rqPeminta" value="${esc(editReq?.peminta||"")}" placeholder="mis. Budi tukang plafon">
+   <label>Perkiraan harga satuan (Rp, boleh kosong)</label>
+   <input id="rqHarga" type="number" min="0" value="${editReq?.hargaPerkiraan??""}">
+   <div class="baris-tombol">
+    <button class="tombol-besar" onclick="simpanRequestUI()">${editReq?"Simpan perubahan request":"➕ Kirim request barang"}</button>
+    ${editReq?'<button class="sekunder" onclick="window._editRequest=null;render()">Batal ubah</button>':""}
+   </div></details>`:""}
+  </div>`;}
+window.simpanRequestUI=()=>{const data={jumlah:+$("#rqJumlah").value||0,
+   keperluan:$("#rqKeperluan").value,peminta:$("#rqPeminta").value,
+   hargaPerkiraan:+$("#rqHarga").value||0};
+  let hasil;
+  if(window._editRequest)hasil=editRequestMaterial(window._editRequest,data);
+  else hasil=tambahRequestMaterial({...data,
+    materialId:$("#rqMaterial").value||null,
+    namaMaterial:$("#rqNamaBaru").value,satuan:$("#rqSatuan").value});
+  if(!hasil)return toast("Pilih barang / isi nama barang dan jumlahnya dulu");
+  window._editRequest=null;
+  toast("Request barang terkirim, menunggu persetujuan");render();};
+window.setujuiRequestUI=id=>{const r=S.requestMaterial.find(x=>x.id===id);if(!r)return;
+  if(!confirm(`Setujui minta ${r.jumlah} ${r.satuan} ${r.namaMaterial}?`))return;
+  setujuiRequestMaterial(id);toast("Request disetujui, tinggal buat PO");render();};
+window.tolakRequestUI=id=>{const r=S.requestMaterial.find(x=>x.id===id);if(!r)return;
+  const alasan=prompt(`Tolak minta ${r.namaMaterial}. Alasannya apa?`,"");
+  if(alasan==null)return;
+  tolakRequestMaterial(id,alasan);toast("Request ditolak");render();};
+window.buatPORequestUI=id=>{const r=S.requestMaterial.find(x=>x.id===id);if(!r)return;
+  const pemasok=prompt("Beli di toko / pemasok mana?",r.pemasok||"");
+  if(pemasok==null)return;
+  const harga=prompt(`Harga satuan ${r.satuan} ${r.namaMaterial} (Rp):`,
+    r.hargaPerkiraan||0);
+  if(harga==null)return;
+  const hasil=buatPORequestMaterial(id,{pemasok,
+    hargaSatuan:+String(harga).replace(/[^\d]/g,"")||0});
+  toast(hasil?`PO ${hasil.nomorPO} dibuat, total ${rp(hasil.totalPO)}`
+    :"PO gagal dibuat");render();};
+window.terimaRequestUI=id=>{const r=S.requestMaterial.find(x=>x.id===id);if(!r)return;
+  const sisa=r.jumlah-(r.jumlahDiterima||0);
+  const datang=prompt(`Berapa ${r.satuan} ${r.namaMaterial} yang datang? (sisa pesanan ${sisa})`,sisa);
+  if(datang==null)return;
+  const suratJalan=prompt("Nomor surat jalan (boleh kosong):","");
+  if(suratJalan==null)return;
+  const harga=prompt(`Harga satuan beli (Rp/${r.satuan}):`,r.hargaPerkiraan||0);
+  if(harga==null)return;
+  const hasil=terimaRequestMaterial(id,{
+    jumlahDiterima:+String(datang).replace(",","."),
+    suratJalan,hargaSatuan:+String(harga).replace(/[^\d]/g,"")||0});
+  toast(hasil?(hasil.status==="diterima"
+      ?"Barang lengkap, sudah masuk stok"
+      :`Barang datang sebagian, sudah masuk stok. Sisa ${hasil.jumlah-hasil.jumlahDiterima} ${hasil.satuan}`)
+    :"Tidak bisa: jumlah datang melebihi sisa pesanan");
+  render();};
+window.batalkanRequestUI=id=>{const r=S.requestMaterial.find(x=>x.id===id);if(!r)return;
+  if(!confirm(`Batalkan request ${r.jumlah} ${r.satuan} ${r.namaMaterial}?`))return;
+  batalkanRequestMaterial(id);toast("Request dibatalkan");render();};
+window.hapusRequestUI=id=>{const r=S.requestMaterial.find(x=>x.id===id);if(!r)return;
+  if(!confirm(`Hapus request ${r.jumlah} ${r.satuan} ${r.namaMaterial}?`))return;
+  toast(hapusRequestMaterial(id)?"Request dihapus"
+    :"Tidak bisa dihapus: barang sudah masuk stok");
+  if(window._editRequest===id)window._editRequest=null;render();};
+window.kirimWARequestUI=id=>{const r=S.requestMaterial.find(x=>x.id===id);if(!r)return;
+  window.open("https://wa.me/?text="+
+    encodeURIComponent(teksRequestMaterialWA(r,proyek()?.nama)),"_blank");};
 window.simpanMaterialUI=()=>{const data={nama:$("#mtNama").value,
    satuan:$("#mtSatuan").value,harga:+$("#mtHarga").value||0,
    stokMinimum:+$("#mtMinimum").value||0};
