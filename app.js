@@ -503,7 +503,7 @@ function bandingRABRAP(rabItems,rapItems){
 
 /* ---------- state lokal ---------- */
 let S=null, view="dashboard", proyekAktif=null, hasilKalkulator=null;
-/* Model pekerja Farhan 12:51: BIDANG x TINGKAT. Kenek listrik beda tarif
+/* Model pekerja: BIDANG x TINGKAT. Kenek listrik beda tarif
    dengan kenek plafon; tukang/kepala/mandor bidang sama juga beda.
    Patokan tengah upah Jabodetabek riset 12 Des 2026 (rentang di README);
    kenek bawaan 65% tukang bidangnya, kepala 120%, mandor umum 325rb. */
@@ -512,7 +512,7 @@ const BIDANG_LIST=["listrik","plafon","batu","keramik","cat","plumbing","kayu",
 const LABEL_BIDANG={batu:"sipil/batu",ac:"AC",umum:"umum"};
 const TINGKAT_LIST=["kenek","tukang","kepala","mandor"];
 const LABEL_TINGKAT={kenek:"Kenek",tukang:"Tukang",kepala:"Kepala tukang",mandor:"Mandor"};
-/* Peran hanya 4 (koreksi Farhan 15:06): Mandor, Kontraktor, Tukang,
+/* Peran hanya 4 : Mandor, Kontraktor, Tukang,
    Owner/Klien. Tukang pilih bidangnya sendiri — bidang bawaan atau
    bidang custom ketik sendiri, tersimpan dan bisa dipakai pekerja,
    tarif, dan pemilih kalkulator. Peran lama "tukang:plafon/listrik"
@@ -754,7 +754,7 @@ function seedDemo(){ const s=stateKosong(); s.demo=true;
              ["Joko Kenek (demo)","umum","kenek",125000,0]];
   org.forEach(([nama,bidang,tingkat,tarif,lembur])=>s.pekerja.push(normalisasiPekerja(
     {id:uid(),nama,bidang,tingkat,keahlian:bidang,tarifHarian:tarif,tarifLembur:lembur,aktif:true})));
-  // pola biasa Farhan: kerja Senin-Jumat, dibayar Sabtu; Sabtu/Minggu tetap
+  // pola biasa: kerja Senin-Jumat, dibayar Sabtu; Sabtu/Minggu tetap
   // tercatat masuk periode minggu yang sama sebagai pecahan/lembur.
   s.pekerja.forEach(p=>{for(let d=0;d<5;d++){const pec=(p.nama.startsWith("Budi")&&d===2)?0.5:1;
     s.absen.push({id:uid(),proyekId:pid,pekerjaId:p.id,tanggal:tambahHari(senin,d),
@@ -1402,7 +1402,7 @@ function hitungKurvaS(proyekId,{durasiMinggu,mingguKe,realisasiPct}={}){
     status:deviasi>0.5?"di depan jadwal":deviasi<-0.5?"terlambat":"sesuai jadwal"};}
 
 
-/* ---------- CRUD bebas (Farhan 12:51): semua entitas bisa tambah/ubah/
+/* ---------- CRUD bebas : semua entitas bisa tambah/ubah/
    hapus dari UI. Hapus proyek/pekerja = tandai terhapus, riwayat terkait
    tetap tersimpan. Hapus item lain hanya baris itu, bukan riwayatnya. ---------- */
 function tambahPekerjaBaru({nama,bidang,tingkat,tarifHarian,tarifLembur,
@@ -3026,7 +3026,7 @@ function vBayar(){if(peran()==="owner")return `<h1>Gajian</h1><p>Upah internal m
   ${pilihanRegu("filterReguBayar",filterBayar)}
   ${internal()?`<div class="kartu"><h2>Pengaturan gajian proyek ini</h2>
    <label>Pola kerja & bayar</label><select id="setPolaKerja">
-    <option value="senin-jumat" ${pengaturanGajian().polaKerja==="senin-jumat"?"selected":""}>Kerja Senin-Jumat, bayar Sabtu (default Farhan)</option>
+    <option value="senin-jumat" ${pengaturanGajian().polaKerja==="senin-jumat"?"selected":""}>Kerja Senin-Jumat, bayar Sabtu</option>
     <option value="senin-sabtu" ${pengaturanGajian().polaKerja==="senin-sabtu"?"selected":""}>Kerja Senin-Sabtu, bayar Sabtu sore (praktik umum)</option>
     <option value="dua-mingguan" ${pengaturanGajian().polaKerja==="dua-mingguan"?"selected":""}>Gajian 2 mingguan, bayar Sabtu minggu kedua</option></select>
    <label>Model lembur</label><select id="setModelLembur">
@@ -3494,7 +3494,7 @@ function paramsKalkulator(jenis){const params={};
    params[k]=tipe==="select"?el.value:(+el.value||0);});return params;}
 
 
-/* ---------- konverter satuan lengkap (Farhan 07:52) ---------- */
+/* ---------- konverter satuan lengkap  ---------- */
 const SATUAN={
  "Panjang / lebar / tinggi / tebal":{mm:0.001,cm:0.01,m:1,km:1000,inci:0.0254,"kaki (ft)":0.3048,yard:0.9144},
  "Luas":{"cm²":0.0001,"m²":1,are:100,hektare:10000,"ft²":0.09290304},
@@ -3768,7 +3768,7 @@ window.kirimWADenah=()=>{const g=gabunganDenah(proyekAktif);
    g.peringatan.map(w=>"⚠ "+w).join("\n");
   window.open("https://wa.me/?text="+encodeURIComponent(teks),"_blank");};
 
-/* ---------- kamera / foto lokal (Farhan 07:47) ---------- */
+/* ---------- kamera / foto lokal  ---------- */
 function hitungDimensiFoto(w,h,maks=1280){const skala=Math.min(1,maks/Math.max(w,h));
   return {lebar:Math.round(w*skala),tinggi:Math.round(h*skala)};}
 function inputFoto(jenis){return `<label>📷 Foto ${jenis} pakai kamera</label>
