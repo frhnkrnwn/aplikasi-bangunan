@@ -184,8 +184,8 @@ function vDashboard(){const p=proyek();if(!p)return `<h1>Belum ada proyek</h1>${
    <div class="kartu"><div class="label">Total RAB (ke klien)</div><div class="angka">${rp(rab.total)}</div></div>
    ${internal()?`<div class="kartu"><div class="label">Laba/rugi RAB vs RAP</div><div class="angka ${banding.labaRugi>=0?"hijau":"merah"}">${rp(banding.labaRugi)}</div><div class="redup">RAP riil ${rp(banding.totalRap)}</div></div>
    <div class="kartu"><div class="label">Saldo kas proyek</div><div class="angka">${rp(kasSaldo)}</div></div>`:""}
-   <div class="kartu"><div class="label">Gajian terakhir dihitung</div><div class="angka">${periodeTerakhir?rp(periodeTerakhir.totalKewajiban):"-"}</div>
-   <div class="redup">${periodeTerakhir?`minggu ${periodeTerakhir.mingguMulai} · bayar ${periodeTerakhir.tanggalBayar}`:"belum ada"}</div></div>
+   ${internal()?`<div class="kartu"><div class="label">Gajian terakhir dihitung</div><div class="angka">${periodeTerakhir?rp(periodeTerakhir.totalKewajiban):"-"}</div>
+   <div class="redup">${periodeTerakhir?`minggu ${periodeTerakhir.mingguMulai} · bayar ${periodeTerakhir.tanggalBayar}`:"belum ada"}</div></div>`:""}
    <div class="kartu"><div class="label">Pekerja terdaftar</div><div class="angka">${S.pekerja.length} orang</div></div>
   </div>
   <h2>Progres terakhir</h2>${S.progres.filter(x=>x.proyekId===p.id).slice(-5).reverse()
@@ -257,7 +257,7 @@ function vKalkulator(){const [jenisPeran,keahlian]=peran().split(":");
   const daftar=Object.entries(KALKULATOR).filter(([k,v])=>jenisPeran!=="tukang"||v.keahlian.includes(keahlian));
   if(!daftar.length)return `<h1>Kalkulator</h1><p>Kalkulator keahlianmu menyusul.</p>`;
   return `<h1>Kalkulator per Keahlian</h1>
-  <div class="kartu"><label>Jenis pekerjaan</label><select id="klJenis" onchange="render()">
+  <div class="kartu"><label>Jenis pekerjaan</label><select id="klJenis" onchange="window._klJenis=this.value;hasilKalkulator=null;render()">
    ${daftar.map(([k,v])=>`<option value="${k}" ${k===(window._klJenis||daftar[0][0])?"selected":""}>${v.nama}</option>`).join("")}</select>
    <div id="klInput"></div><button onclick="jalankanKalkulator()">Hitung</button>
    <div id="klHasil">${hasilKalkulator?tabelHasilKalkulator(hasilKalkulator):""}</div></div>
@@ -265,7 +265,7 @@ function vKalkulator(){const [jenisPeran,keahlian]=peran().split(":");
 function tabelHasilKalkulator(h){return `<h2>${esc(h.pekerjaan)} — ${h.volume} ${h.satuan}</h2>
   ${tabel(["Bahan","Jumlah","Biaya","Rumus"],h.bahan.map(b=>
    `<tr><td>${esc(b[0])}</td><td>${b[1]} ${esc(b[2])}</td><td class="kanan">${rp(b[3])}</td><td class="redup">${esc(b[4])}</td></tr>`).join(""))}
-  <p>Material <strong>${rp(h.material)}</strong> · Upah <strong>${rp(h.upah)}</strong> · Total <strong>${rp(h.total)}</strong></p>
+  <p>Material <strong>${rp(h.material)}</strong>${peran()==="owner"?"":` · Upah <strong>${rp(h.upah)}</strong>`} · Total <strong>${rp(h.total)}</strong></p>
   <p class="redup">Sumber: ${esc(h.sumber)}</p>
   ${internal()?`<button class="kecil" onclick="kalkulatorKeRAB()">Masukkan ke RAB proyek aktif</button>`:""}`;}
 window.jalankanKalkulator=()=>{const jenis=$("#klJenis").value;window._klJenis=jenis;const params={};
@@ -361,9 +361,9 @@ function render(){const app=$("#app");
   document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("aktif",b.dataset.view===view));
   window.scrollTo(0,0);}
 document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>{view=b.dataset.view;render();});
-$("#pilihPeran").onchange=()=>render();
+$("#pilihPeran").onchange=()=>{hasilKalkulator=null;render();};
 function statusOnline(){$("#statusOffline").textContent=navigator.onLine?"online · data lokal di HP ini":"offline · tetap bisa dipakai";}
 addEventListener("online",statusOnline);addEventListener("offline",statusOnline);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-muatState().then(()=>{statusOnline();const awal=location.hash.replace("#","");
+muatState().then(()=>{if(S.demo&&S.proyek[0]&&!S.periode.length&&S.absen.length)hitungBayarMingguan(S.proyek[0].id,S.absen.map(a=>a.tanggal).sort()[0]);statusOnline();const awal=location.hash.replace("#","");
   if(["dashboard","absen","bayar","kalkulator","rabrap","lainnya"].includes(awal))view=awal;render();});
