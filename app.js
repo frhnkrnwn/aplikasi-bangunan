@@ -261,7 +261,7 @@ function vKalkulator(){const [jenisPeran,keahlian]=peran().split(":");
    ${daftar.map(([k,v])=>`<option value="${k}" ${k===(window._klJenis||daftar[0][0])?"selected":""}>${v.nama}</option>`).join("")}</select>
    <div id="klInput"></div><button onclick="jalankanKalkulator()">Hitung</button>
    <div id="klHasil">${hasilKalkulator?tabelHasilKalkulator(hasilKalkulator):""}</div></div>
-  <p class="redup">Harga bahan/upah dari Harga Global (menu Lainnya). Angka awal berlabel ASUMSI — ubah sesuai harga daerahmu.</p>`;}
+  <p class="redup">Harga bahan/upah dari Harga Global (menu Lainnya). Angka awal berlabel ASUMSI — ubah sesuai harga daerahmu.</p>${vKonverter()}`;}
 function tabelHasilKalkulator(h){return `<h2>${esc(h.pekerjaan)} — ${h.volume} ${h.satuan}</h2>
   ${tabel(["Bahan","Jumlah","Biaya","Rumus"],h.bahan.map(b=>
    `<tr><td>${esc(b[0])}</td><td>${b[1]} ${esc(b[2])}</td><td class="kanan">${rp(b[3])}</td><td class="redup">${esc(b[4])}</td></tr>`).join(""))}
@@ -277,6 +277,34 @@ window.kalkulatorKeRAB=()=>{if(!hasilKalkulator)return;const h=hasilKalkulator;
 function isiInputKalkulator(){const el=$("#klJenis");if(!el)return;const jenis=el.value;window._klJenis=jenis;
   $("#klInput").innerHTML=KALKULATOR[jenis].input.map(([k,label])=>
    `<label>${label}</label><input id="kl_${k}" type="number" step="any" value="${k.includes("sisi")?2:""}">`).join("");}
+
+
+/* ---------- konverter satuan lengkap (Farhan 07:52) ---------- */
+const SATUAN={
+ "Panjang / lebar / tinggi / tebal":{mm:0.001,cm:0.01,m:1,km:1000,inci:0.0254,"kaki (ft)":0.3048,yard:0.9144},
+ "Luas":{"cm²":0.0001,"m²":1,are:100,hektare:10000,"ft²":0.09290304},
+ "Volume":{"cm³":0.001,liter:1,"m³":1000,"ft³":28.316846592},
+ "Berat":{gram:0.001,kg:1,kuintal:100,ton:1000,"sak semen (50 kg)":50},
+ "Debit air":{"liter/menit":1,"liter/detik":60,"m³/jam":16.6666667},
+ "Daya listrik":{watt:1,kW:1000,PK:735.5},
+ "Tekanan":{bar:1,psi:0.0689476,"kg/cm²":0.980665,kPa:0.01},
+ "Kemiringan atap/tangga (rasio)":{"%":1,"per mil (‰)":0.1},
+};
+function vKonverter(){const kat=window._katSatuan||Object.keys(SATUAN)[0];
+  const units=Object.keys(SATUAN[kat]);
+  return `<div class="kartu"><h2>Konverter Satuan Lengkap</h2>
+  <label>Kategori</label><select id="stKat" onchange="window._katSatuan=this.value;render()">
+   ${Object.keys(SATUAN).map(k=>`<option ${k===kat?"selected":""}>${k}</option>`).join("")}</select>
+  <label>Nilai</label><input id="stNilai" type="number" step="any" value="1">
+  <label>Dari satuan</label><select id="stDari">${units.map(u=>`<option>${u}</option>`).join("")}</select>
+  <label>Ke satuan</label><select id="stKe">${units.map((u,i)=>`<option ${i===Math.min(2,units.length-1)?"selected":""}>${u}</option>`).join("")}</select>
+  <button onclick="konversiSatuan()">Konversi</button><div id="stHasil"></div>
+  <p class="redup">Panjang/lebar/tinggi, luas, volume, berat, debit, daya, tekanan, kemiringan. Sudut: derajat kemiringan = atan(persen/100). Jumlah beli: pcs, lembar, batang, dus, roll, set, titik — dibulatkan ke atas di kalkulator.</p></div>`;}
+window.konversiSatuan=()=>{const kat=$("#stKat").value,nilai=parseFloat($("#stNilai").value)||0;
+  const dari=$("#stDari").value,ke=$("#stKe").value;
+  const hasil=nilai*SATUAN[kat][dari]/SATUAN[kat][ke];
+  const semua=Object.entries(SATUAN[kat]).map(([u,f])=>`<tr><td>${u}</td><td class="kanan">${(nilai*SATUAN[kat][dari]/f).toLocaleString("id-ID",{maximumFractionDigits:6})}</td></tr>`).join("");
+  $("#stHasil").innerHTML=`<p><strong>${nilai.toLocaleString("id-ID")} ${dari} = ${hasil.toLocaleString("id-ID",{maximumFractionDigits:6})} ${ke}</strong></p>${tabel(["Satuan","Nilai"],semua)}`;};
 
 function vRabRap(){const p=proyek();const items=S.rab.filter(r=>r.proyekId===p.id);
   const rab=bangunRAB(items,p.overheadPct,p.profitPct,p.ppnPct);
