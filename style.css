@@ -1,77 +1,111 @@
-:root{--bg:#f4f6f8;--kartu:#fff;--teks:#16222e;--redup:#5b6b7a;--utama:#0f2a43;--aksen:#f97316;--hijau:#15803d;--merah:#b91c1c;--garis:#dde5ec;--radius:16px;--bayang:0 2px 10px rgba(15,42,67,.08)}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--teks);padding-bottom:84px}
+/* BangunKu — ramah orang awam dan orang tua (spesifikasi UX Hermes):
+   teks isi min 18px, judul halaman min 24px, tombol utama 64px,
+   kontrol lain min 56px, jarak antar-target sentuh min 8px, kontras
+   tinggi, status dibedakan tulisan (bukan warna saja), angka Rp format
+   Indonesia satu baris; layar sempit: label-nilai disusun ke bawah,
+   tulisan tidak diperkecil. */
+:root{--bg:#eef2f6;--kartu:#fff;--teks:#101c28;--redup:#3d4f61;--utama:#0f2a43;--aksen:#f97316;--aksen-teks:#1c1005;--hijau:#146c2e;--merah:#a11212;--garis:#b9c7d4;--radius:16px;--bayang:0 2px 10px rgba(15,42,67,.10)}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--teks);font-size:18px;line-height:1.5;padding-bottom:96px}
 .topbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--utama);color:#fff;padding:12px 16px}
-.brand{display:flex;gap:10px;align-items:center}.logo{font-size:28px}.brand small{display:block;opacity:.75;font-size:12px}
-.peran{font-size:12px;display:flex;flex-direction:column;gap:2px}.peran select{min-height:40px;border-radius:10px;border:0;padding:0 8px;font-size:15px}
+.brand{display:flex;gap:10px;align-items:center;font-size:20px}.logo{font-size:30px}
+.brand small{display:block;opacity:.9;font-size:18px;line-height:1.3}
+.peran{font-size:18px;display:flex;flex-direction:column;gap:4px}
+.peran select{min-height:56px;border-radius:10px;border:0;padding:0 10px;font-size:18px;margin:0;width:auto}
 main{max-width:760px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0 12px}h2{font-size:17px;margin:18px 0 8px}
-.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--radius);box-shadow:var(--bayang);padding:16px;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.angka{font-size:20px;font-weight:700}.label{color:var(--redup);font-size:13px}
-button,.btn{min-height:48px;border:0;border-radius:12px;background:var(--aksen);color:#fff;font-size:16px;font-weight:600;padding:10px 16px;cursor:pointer}
-button.sekunder{background:#e8eef4;color:var(--utama)}button.kecil{min-height:48px;font-size:15px;padding:8px 14px}
-input,select,textarea{width:100%;min-height:48px;border:1px solid var(--garis);border-radius:12px;padding:10px 12px;font-size:16px;background:#fff;margin:4px 0 12px}
-label{font-size:14px;font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 6px;border-bottom:1px solid var(--garis);text-align:left}td.kanan,th.kanan{text-align:right}
-.tabbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:1px solid var(--garis);padding-bottom:env(safe-area-inset-bottom);z-index:10}
-.tabbar button{background:none;color:var(--redup);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:20px;padding:8px 2px;min-height:60px}
-.tabbar button span{font-size:11px}.tabbar button.aktif{color:var(--aksen)}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#fff7ed;color:#9a3412;font-size:12px;font-weight:700}
+h1{font-size:27px;line-height:1.3;margin:4px 0 14px}
+h2{font-size:24px;line-height:1.35;margin:20px 0 10px}
+h3{font-size:21px;line-height:1.4;margin:16px 0 8px}
+p{font-size:18px}
+.kartu{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--radius);box-shadow:var(--bayang);padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.angka{font-size:24px;font-weight:800;white-space:nowrap}
+.label{color:var(--redup);font-size:18px}
+button,.btn{min-height:56px;border:0;border-radius:12px;background:var(--aksen);color:var(--aksen-teks);font-size:18px;font-weight:700;padding:12px 16px;cursor:pointer;line-height:1.35}
+button.sekunder{background:#dbe7f1;color:var(--utama)}
+button.kecil{min-height:56px;font-size:18px;padding:10px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:4px solid #1d6fd1;outline-offset:2px}
+input,select,textarea{width:100%;min-height:56px;border:2px solid var(--garis);border-radius:12px;padding:12px;font-size:18px;background:#fff;color:var(--teks);margin:4px 0 14px}
+input[type=checkbox],input[type=radio]{width:32px;height:32px;min-height:32px;vertical-align:middle;margin:0 10px 0 0;accent-color:var(--hijau)}
+label{font-size:18px;font-weight:700;display:block;margin-top:8px}
+label.cek{display:flex;align-items:center;gap:4px;min-height:56px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:18px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--garis);text-align:left;vertical-align:top}
+td.kanan,th.kanan{text-align:right;white-space:nowrap}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:2px solid var(--garis);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.tabbar button{background:none;color:var(--redup);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:24px;padding:8px 2px;min-height:72px}
+.tabbar button span{font-size:18px;font-weight:700;white-space:nowrap;transform:scaleX(.82)}
+.tabbar button.aktif{color:#9a3412;box-shadow:inset 0 4px 0 var(--aksen)}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;background:#ffedd5;color:#7c2d12;border:1px solid #c2410c;font-size:18px;font-weight:700;line-height:1.35}
 .hijau{color:var(--hijau)}.merah{color:var(--merah)}.redup{color:var(--redup)}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:var(--utama);color:#fff;padding:12px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;z-index:20}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;background:var(--utama);color:#fff;padding:14px 20px;border-radius:16px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;z-index:20;font-size:19px;font-weight:700;line-height:1.4}
 #toast.tampil{opacity:1}
-@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.angka{font-size:17px}}
 .denah-wrap{display:grid;grid-template-columns:1fr;gap:16px}
 @media(min-width:640px){.denah-wrap{grid-template-columns:1fr 1fr}}
 .denah-foto figure,.galeri figure{margin:0 0 12px}
 .denah-foto img,.galeri img{width:100%;height:auto;border-radius:12px;border:1px solid var(--garis)}
 .galeri{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-figcaption{font-size:13px;color:var(--redup);margin-top:6px}
+figcaption{font-size:18px;color:var(--redup);margin-top:6px}
+.peringatan{color:#92400e;font-weight:700}
 
-.peringatan{color:#b45309;font-weight:600}
-
-/* UX orang awam dan orang tua: tulisan & tombol besar, kartu per orang, chip pecahan */
-.besar{font-size:17px;line-height:1.45}
-.tombol-besar{width:100%;min-height:60px;font-size:19px;margin:8px 0 14px}
-.kartu-orang{border:1px solid var(--garis);border-radius:14px;padding:14px;margin-bottom:12px;background:#fbfcfe}
-.nama-orang{font-size:20px;font-weight:700;line-height:1.3}
+/* kartu per orang, chip pecahan & bidang, tombol besar */
+.besar{font-size:19px;line-height:1.5}
+.tombol-besar{width:100%;min-height:64px;font-size:20px;font-weight:800;margin:8px 0 14px}
+.kartu-orang{border:2px solid var(--garis);border-radius:14px;padding:14px;margin-bottom:14px;background:#fbfcfe}
+.nama-orang{font-size:22px;font-weight:800;line-height:1.35}
 .chip-baris{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.chip{flex:1 1 30%;min-height:56px;font-size:17px;background:#e8eef4;color:var(--utama);padding:8px 6px}
-.chip.aktif{background:var(--hijau);color:#fff;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
-.baris-tombol{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.baris-tombol button{flex:1 1 auto;min-height:52px;font-size:16px}
+.chip{flex:1 1 30%;min-height:64px;font-size:18px;font-weight:700;background:#dbe7f1;color:var(--utama);padding:10px 8px;white-space:normal}
+.chip.aktif{background:var(--hijau);color:#fff;box-shadow:inset 0 0 0 4px rgba(0,0,0,.35)}
+.chip-bidang{flex:1 1 45%;text-align:left}
+.baris-tombol{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.baris-tombol button{flex:1 1 auto;min-height:56px;font-size:18px}
 button.bahaya{background:#fee2e2;color:var(--merah)}
-details.lipat{margin-top:14px;border-top:1px solid var(--garis);padding-top:6px}
-details.lipat summary{min-height:56px;display:flex;align-items:center;font-size:18px;font-weight:700;cursor:pointer;padding:8px 2px}
-.riwayat-kartu{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--garis)}
-.riwayat-angka{text-align:right;font-size:17px;white-space:nowrap}
+details.lipat{margin-top:14px;border-top:2px solid var(--garis);padding-top:6px}
+details.lipat summary{min-height:64px;display:flex;align-items:center;font-size:20px;font-weight:800;cursor:pointer;padding:10px 2px;line-height:1.4}
+details summary{min-height:56px;font-size:19px;font-weight:700;cursor:pointer;padding:10px 2px;line-height:1.45}
+.riwayat-kartu{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border:2px solid var(--garis);border-radius:12px;padding:12px;margin:10px 0}
+.riwayat-angka{text-align:right;font-size:19px;white-space:nowrap}
+
+/* total gajian: besar, satu baris, di paling atas kartu periode */
+.total-gajian{font-size:30px;font-weight:900;line-height:1.3;white-space:nowrap;margin:6px 0}
+.total-gajian .label-total{display:block;font-size:19px;font-weight:700;color:var(--redup);white-space:normal}
+.rp{white-space:nowrap;font-weight:700}
+/* label-nilai: berdampingan di layar lebar, susun ke bawah di layar sempit
+   (tulisan tetap 18px, tidak diperkecil) */
+.label-nilai{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 0;border-bottom:1px solid var(--garis);font-size:19px}
+.label-nilai .nilai{white-space:nowrap;font-weight:800;text-align:right}
+.status-teks{font-weight:800;font-size:19px}
+@media(max-width:480px){
+ .grid{grid-template-columns:1fr}
+ .label-nilai{flex-direction:column;gap:2px}
+ .label-nilai .nilai{text-align:left}
+ .total-gajian{font-size:28px}
+ .grid-tarif{grid-template-columns:1fr}
+ .galeri{grid-template-columns:1fr}
+}
 
 /* Kurva S batang sederhana */
-.kurva-baris{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:16px}
-.kurva-label{flex:0 0 92px;font-weight:600}
-.kurva-jalur{flex:1;height:26px;background:#e8eef4;border-radius:999px;overflow:hidden}
+.kurva-baris{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:18px}
+.kurva-label{flex:0 0 110px;font-weight:700}
+.kurva-jalur{flex:1;height:28px;background:#dbe7f1;border-radius:999px;overflow:hidden}
 .kurva-isi{display:block;height:100%;border-radius:999px}
-.kurva-isi.rencana{background:#64748b}.kurva-isi.nyata{background:var(--hijau)}
+.kurva-isi.rencana{background:#475569}.kurva-isi.nyata{background:var(--hijau)}
+
+/* dashboard pintu masuk + CRUD jelas */
+.menu-besar{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
+.menu-besar button{min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:32px;line-height:1.2;padding:12px 6px}
+.menu-besar button span{font-size:19px;font-weight:800}
+.grid-tarif{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px}
+.grid-tarif label{margin-top:4px}
+@media (min-width:640px){.menu-besar{grid-template-columns:repeat(3,1fr)}
+ .grid-tarif{grid-template-columns:repeat(4,1fr)}}
 
 /* laporan cetak / PDF */
 #areaCetak{display:none}
 @media print{
- body{padding-bottom:0;background:#fff}
+ body{padding-bottom:0;background:#fff;font-size:16px}
  .topbar,.tabbar,#toast,main{display:none!important}
  #areaCetak{display:block;padding:16px;color:#000}
- #areaCetak h1{font-size:20px}#areaCetak h2{font-size:16px;margin-top:18px}
- #areaCetak table{font-size:13px}
+ #areaCetak h1{font-size:24px}#areaCetak h2{font-size:20px;margin-top:18px}
+ #areaCetak table{font-size:16px}
 }
-
-/* Farhan 12:51: dashboard pintu masuk + CRUD jelas, orang awam dan orang tua */
-.menu-besar{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0}
-.menu-besar button{min-height:84px;display:flex;flex-direction:column;align-items:center;
- justify-content:center;gap:6px;font-size:30px;line-height:1.1;padding:12px 6px}
-.menu-besar button span{font-size:18px;font-weight:700}
-.tombol-besar{width:100%;min-height:60px;font-size:19px;font-weight:700}
-.grid-tarif{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px}
-.grid-tarif label{margin-top:4px}
-.riwayat-kartu{display:flex;flex-wrap:wrap;gap:8px;align-items:center;
- justify-content:space-between;border:1px solid var(--garis,#ddd);
- border-radius:12px;padding:10px;margin:8px 0}
-@media (min-width:640px){.menu-besar{grid-template-columns:repeat(3,1fr)}
- .grid-tarif{grid-template-columns:repeat(4,1fr)}}
