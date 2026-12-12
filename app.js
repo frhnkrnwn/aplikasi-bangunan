@@ -24,7 +24,9 @@ stopkontak:20000,dos:5000,mcb:50000,box_mcb:45000,kanal_c_6m:100000,reng_6m:4000
 genteng_metal:43000,cat_tembok_kg:41000,cat_tembok_kaleng_5l:205000,plamir_kg:18000,keramik_dus:135000,upah_pasang_keramik:80000,
 upah_pasang_bata:55000,upah_plester:20000,upah_acian:10000,upah_cor:120000,
 upah_plafon_gypsum:65000,upah_plafon_pvc:65000,upah_titik_lampu:100000,upah_titik_stopkontak:100000,
-upah_baja_ringan:60000,upah_cat:28000,upah_tukang_harian:190000,upah_kenek_harian:140000};
+upah_baja_ringan:60000,upah_cat:28000,upah_tukang_harian:190000,upah_kenek_harian:140000,
+multiplek_122x244:185000,kaso_5x7_4m:45000,paku_kg:20000,kawat_bendrat_kg:18000,
+upah_bekisting_kolom:75000,harga_galian_timbunan_m3:75000};
 /* label, satuan, rentang pasar, sumber — tampil di menu Katalog Harga Indonesia */
 const HARGA_INFO = {
  bata_merah:["Bata merah","bh","Rp450–1.100/bh (median survei DKI Rp650)","Survei DCKTRP DKI 2026"],
@@ -70,7 +72,13 @@ const HARGA_INFO = {
  upah_baja_ringan:["Upah baja ringan","m²","Paket terpasang rangka+penutup Rp210–310rb/m²","Riset 12 Des 2026"],
  upah_cat:["Upah pengecatan","m²","Borongan cat interior Rp18–40rb/m²","Bekasi/Jabodetabek 2026"],
  upah_tukang_harian:["Upah tukang harian","hari","Tukang batu Rp160–220rb/hari","Jabodetabek 2026"],
- upah_kenek_harian:["Upah kenek harian","hari","Kenek Rp120–160rb/hari","Jabodetabek 2026"]};
+ upah_kenek_harian:["Upah kenek harian","hari","Kenek Rp120–160rb/hari","Jabodetabek 2026"],
+ multiplek_122x244:["Multiplek 1,22×2,44 m (bekisting, ASUMSI bisa diubah)","lembar","Ukuran lembar 122×244 cm dari riset material; harga ASUMSI wajar Indonesia, cek toko daerahmu","ASUMSI batch3 12 Des 2026"],
+ kaso_5x7_4m:["Kaso 5×7 panjang 4 m (rangka bekisting, ASUMSI bisa diubah)","batang","ASUMSI wajar Indonesia, cek toko daerahmu","ASUMSI batch3 12 Des 2026"],
+ paku_kg:["Paku (ASUMSI bisa diubah)","kg","ASUMSI wajar Indonesia","ASUMSI batch3 12 Des 2026"],
+ kawat_bendrat_kg:["Kawat bendrat (ASUMSI bisa diubah)","kg","ASUMSI wajar Indonesia","ASUMSI batch3 12 Des 2026"],
+ upah_bekisting_kolom:["Upah bekisting kolom borongan (ASUMSI bisa diubah)","m²","ASUMSI borongan bekisting per m² luas bekisting","ASUMSI batch3 12 Des 2026"],
+ harga_galian_timbunan_m3:["Harga galian/timbunan (ASUMSI bisa diubah)","m³","ASUMSI per m³, beda alat/akses tanah bisa jauh beda","ASUMSI batch3 12 Des 2026"]};
 const HARGA_UNIT_DINDING={"bata_merah_1/2":"bata_merah","bata_merah_1":"bata_merah",
  "bata_merah_1\u00bd":"bata_merah","batako_10":"batako","batako_15":"batako",
  "hebel_10":"hebel_10","hebel_15":"hebel_15","omni":"bata_merah"};
@@ -231,7 +239,49 @@ const KALKULATOR = {
    [`Besi tulangan (${nx} btg Ø${p.dia_x_mm}-${p.jarak_x_mm} + ${ny} btg Ø${p.dia_y_mm}-${p.jarak_y_mm})`,besi,"kg",0,"tabel berat besi SNI video",besi,"kg"],
    ["Kawat bendrat",bendrat,"kg",0,"2,5% berat besi (contoh video)",bendrat,"kg"]],
    0,"drive surveytopografi rumus+tabel SNI; harga bahan/upah TIDAK ada di mesin — kuantitas saja, biaya 0; besi contoh video selisih 5,3% belum terjawab");}},
+ bekisting_kolom:{nama:"Bekisting kolom (multiplek + kaso)",keahlian:["batu","kayu"],
+  input:[["p_kolom","Lebar kolom sisi 1 / P (m), mis. 0,30","number"],
+         ["l_kolom","Lebar kolom sisi 2 / L (m), mis. 0,30","number"],
+         ["tinggi_kolom","Tinggi kolom (m)","number"],
+         ["jumlah_kolom","Jumlah kolom","number"],
+         ["upah_m2","Upah borongan (Rp/m², kosong = katalog, ASUMSI bisa diubah)","number"]],
+  hitung(p){const P=+p.p_kolom||0,L=+p.l_kolom||0,tinggi=+p.tinggi_kolom||0,
+    jumlah=Math.max(0,Math.round(+p.jumlah_kolom||0));
+   const keliling=2*(P+L),luas=+(keliling*tinggi*jumlah).toFixed(2);
+   const luasLembar=1.22*2.44;
+   const multiplekTeoritis=luas/luasLembar*1.05,multiplek=Math.ceil(multiplekTeoritis);
+   // rangka kaso 5x7: tegak jarak 40 cm = luas/0,40 m lari; sabuk mendatar
+   // tiap 60 cm tinggi = luas/0,60 m lari; total dibagi batang 4 m.
+   const kasoTegak=luas/0.40,kasoMendatar=luas/0.60,kasoM=kasoTegak+kasoMendatar;
+   const kaso=Math.ceil(kasoM/4);
+   const pakuTeoritis=0.15*luas,paku=Math.ceil(pakuTeoritis);
+   const kawatTeoritis=0.10*luas,kawat=Math.ceil(kawatTeoritis);
+   const upahM2=p.upah_m2||harga("upah_bekisting_kolom");
+   const h=hasil(`Bekisting kolom ${P}×${L} m, tinggi ${tinggi} m, ${jumlah} kolom`,
+    "m2",luas,[
+   ["Multiplek 1,22x2,44 m",multiplek,"lembar",multiplek*harga("multiplek_122x244"),
+    `luas bekisting ${luas} m² ÷ (1,22×2,44=${luasLembar.toFixed(4)} m²/lembar) × 1,05 sisa potong 5% = ${multiplekTeoritis.toFixed(2)} lembar, dibulatkan ke atas`,
+    +multiplekTeoritis.toFixed(2),"lembar"],
+   ["Kaso 5x7 (4 m)",kaso,"batang",kaso*harga("kaso_5x7_4m"),
+    `rangka kaso 5x7 ASUMSI: tegak jarak 40 cm = ${luas}÷0,40=${kasoTegak.toFixed(2)} m + sabuk mendatar tiap 60 cm = ${luas}÷0,60=${kasoMendatar.toFixed(2)} m; total ${kasoM.toFixed(2)} m lari ÷ 4 m/batang, dibulatkan ke atas`,
+    +kasoM.toFixed(2),"m"],
+   ["Paku",paku,"kg",paku*harga("paku_kg"),
+    `0,15 kg/m² × ${luas} m² (ASUMSI bisa diubah lewat harga katalog; koefisien patokan awal)`,
+    +pakuTeoritis.toFixed(2),"kg"],
+   ["Kawat bendrat",kawat,"kg",kawat*harga("kawat_bendrat_kg"),
+    `0,10 kg/m² × ${luas} m² (ASUMSI patokan awal)`,+kawatTeoritis.toFixed(2),"kg"]],
+   rupiah100(luas*upahM2),
+   `luas bekisting = keliling 2×(${P}+${L})=${keliling.toFixed(2)} m × tinggi ${tinggi} m × ${jumlah} kolom = ${luas} m²; multiplek 122×244 cm + sisa potong 5%; kaso/paku/kawat/upah ASUMSI berlabel bisa diubah di Katalog Harga Indonesia`);
+   h.kelilingKolom=+keliling.toFixed(2);h.luasBekisting=luas;
+   h.perM2=luas?Math.round(h.total/luas):0;h.upahPerM2=upahM2;return h;}},
 };
+function teksKalkulatorWA(h,namaProyek){
+  return `Hitungan ${h.pekerjaan}${namaProyek?` — ${namaProyek}`:""}\n`+
+   `Volume: ${h.volume} ${h.satuan}\n`+
+   h.bahan.map(b=>`- ${b[0]}: beli ${b[1]} ${b[2]} (${rp(b[3])})`).join("\n")+
+   `\nMaterial: ${rp(h.material)}\nUpah: ${rp(h.upah)}\nTotal: ${rp(h.total)}`+
+   (h.perM2?`\nPer m²: ${rp(h.perM2)}`:"")+
+   `\nCatatan: ${h.sumber}`;}
 function bangunRAB(items,overheadPct=0.05,profitPct=0.10,ppnPct=0.11){
   const subtotal=items.reduce((s,i)=>s+i.total,0),overhead=rupiah100(subtotal*overheadPct),
   profit=rupiah100((subtotal+overhead)*profitPct),ppn=rupiah100((subtotal+overhead+profit)*ppnPct);
@@ -332,7 +382,7 @@ function migrasiBidangTingkat(state){
   return state;}
 function stateKosong(){return {versi:4,ruangan:[],foto:[],harga:{...HARGA_AWAL},tarifTemplate:{...TARIF_TEMPLATE_AWAL},
   hargaJasa:HARGA_JASA_AWAL.map(j=>({...j})),skemaTermin:{...SKEMA_TERMIN_AWAL},
-  estimasiCepat:{...ESTIMASI_AWAL},punchList:[],
+  estimasiCepat:{...ESTIMASI_AWAL},punchList:[],intakeLahan:[],galianTimbunan:[],
   tarifBorong:TARIF_BORONG_AWAL.map(t=>({...t})),setoranBorong:[],gpsTerakhir:null,
   belanjaDicek:{},proyek:[],pekerja:[],absen:[],kasbon:[],
   periode:[],rab:[],rap:[],material:[],stok:[],progres:[],kas:[],termin:[],vendor:[],
@@ -368,7 +418,8 @@ function seedDemo(){ const s=stateKosong(); s.demo=true;
      s.rab.push({id,proyekId:pid,kategori,pekerjaan:h.pekerjaan,satuan:h.satuan,volume:h.volume,total:h.total,sumber:h.sumber,bahan:h.bahan,material:h.material,upah:h.upah});
      s.rap.push({id:uid(),proyekId:pid,rabId:id,pekerjaan:h.pekerjaan,material:h.material,upah:h.upah,alat:0,transport:50000,operasional:0});});
   const mid=uid(); s.material.push({id:mid,nama:"Board gypsum 1.2x2.4m",satuan:"lembar",harga:88000,stokMinimum:5});
-  s.stok.push({id:uid(),proyekId:pid,materialId:mid,tanggal:senin,jenis:"masuk",jumlah:20});
+  s.stok.push({id:uid(),proyekId:pid,materialId:mid,tanggal:senin,jenis:"masuk",jumlah:20,
+    pemasok:"Toko Demo (contoh)",suratJalan:"SJ-DEMO-001",hargaSatuan:88000});
   s.stok.push({id:uid(),proyekId:pid,materialId:mid,tanggal:tambahHari(senin,3),jenis:"keluar",jumlah:13});
   s.progres.push({id:uid(),proyekId:pid,tanggal:tambahHari(senin,5),item:"Plafon ruang tamu",persen:60,cuaca:"cerah",kendala:"",foto:[]});
   s.termin.push({id:uid(),proyekId:pid,nama:"Termin 1 (DP 30%)",persen:30,jumlah:75000000,status:"lunas"});
@@ -386,6 +437,20 @@ function seedDemo(){ const s=stateKosong(); s.demo=true;
   s.setoranBorong.push({id:uid(),proyekId:pid,pekerjaId:s.pekerja[0].id,
     pekerjaNama:s.pekerja[0].nama,tarifId:tb.id,pekerjaan:tb.nama,satuan:tb.satuan,
     hargaSnapshot:tb.harga,jumlah:12,total:12*tb.harga,tanggal:tambahHari(senin,3),terbayar:false});
+  // contoh batch3: intake lahan persegi 10x10 + segmen galian/timbunan demo
+  s.intakeLahan.push({id:uid(),proyekId:pid,nama:"Lahan contoh (demo)",
+    sisiAB:10,sisiBC:10,sisiCD:10,sisiDA:10,diagonal:14.1421,
+    catatanBatas:"Batas contoh: patok lama di sudut (demo)",
+    catatanBanjir:"Belum pernah banjir menurut warga (demo, wajib cek sendiri)",
+    catatanAkses:"Akses truk contoh lewat jalan depan (demo)",
+    programRuang:[{id:uid(),nama:"Ruang tamu",luas:20},{id:uid(),nama:"Kamar",luas:12}],
+    hargaPerM2:6000000,luasBangunan:100,toleransiPct:15,tanggal:senin});
+  s.galianTimbunan.push(
+    {id:uid(),proyekId:pid,nama:"Galian pondasi contoh (demo)",jenis:"galian",
+     panjang:10,lebar:2,dalam:1.5},
+    {id:uid(),proyekId:pid,nama:"Timbunan urugan contoh (demo)",jenis:"timbunan",
+     panjang:8,lebar:3,dalam:0.5});
+  s.proyek[0].hargaGalianM3=75000;
   return s;}
 function ruanganDemo(pid){return [
  {id:uid(),proyekId:pid,nama:"Ruang tamu (demo)",panjang:4,lebar:3,tinggi:3,
@@ -408,6 +473,8 @@ async function muatState(){ await idb.buka(); const mentah=await idb.get("bangun
   S=mentah?{...stateKosong(),...JSON.parse(mentah)}:seedDemo();
   migrasiBidangTingkat(S); S.belanjaDicek=S.belanjaDicek||{};
   S.ruangan=S.ruangan||[]; S.foto=S.foto||[]; S.punchList=S.punchList||[];
+  S.intakeLahan=S.intakeLahan||[]; S.galianTimbunan=S.galianTimbunan||[];
+  S.stok=S.stok||[]; // gerakan lama tanpa pemasok/surat jalan/harga tetap terbaca
   if(!S.tarifBorong||!S.tarifBorong.length)S.tarifBorong=TARIF_BORONG_AWAL.map(t=>({...t}));
   S.setoranBorong=S.setoranBorong||[]; S.gpsTerakhir=S.gpsTerakhir||null;
   if(!S.hargaJasa||!S.hargaJasa.length)S.hargaJasa=HARGA_JASA_AWAL.map(j=>({...j}));
@@ -821,6 +888,18 @@ function csvGajian(proyekId){
   return keCSV(baris);}
 function laporanCetakHTML(jenis){
   const p=proyek();if(!p)return "<h1>Belum ada proyek</h1>";
+  if(jenis==="foto-progress"){
+    const filter=(typeof window!=="undefined"&&window._filterFotoProgress)||"";
+    const daftar=daftarFotoProgress(p.id,filter);
+    return `<h1>Laporan Foto Pekerjaan — ${esc(p.nama)}</h1>
+     <p>Klien: ${esc(p.klien||"-")} · Lokasi: ${esc(p.lokasi||"-")} ·
+      dicetak ${fmtTanggalID(hariIni())}${filter?` · pekerjaan: ${esc(filter)}`:""}</p>`+
+     (daftar.length?daftar.map(f=>`<div style="page-break-inside:avoid;margin-bottom:18px">
+       <h2>${esc(f.pekerjaan)} — tahap ${f.tahap}%</h2>
+       <img src="${f.dataUrl}" alt="Foto ${esc(f.pekerjaan)} tahap ${f.tahap}%"
+        style="max-width:100%;height:auto">
+       <p>${f.keterangan?esc(f.keterangan)+"<br>":""}${fmtWaktuID(f.waktu||f.tanggal)}</p></div>`).join("")
+      :"<p>Belum ada foto laporan.</p>");}
   if(jenis==="gajian"){
     const daftar=S.periode.filter(x=>x.proyekId===p.id)
       .sort((a,b)=>b.mingguMulai.localeCompare(a.mingguMulai));
@@ -942,20 +1021,49 @@ function editMaterial(id,ubah={}){const m=S.material.find(x=>x.id===id);if(!m)re
 function hapusMaterial(id){const m=S.material.find(x=>x.id===id);if(!m)return false;
   m.terhapus=true;simpan();return true;} // gerakan stok lama tetap terbaca
 function stokSekarang(proyekId,materialId){return S.stok
-  .filter(x=>x.proyekId===proyekId&&x.materialId===materialId)
-  .reduce((t,x)=>t+(x.jenis==="masuk"?x.jumlah:-x.jumlah),0);}
-function tambahGerakanStok({proyekId,materialId,jenis,jumlah,tanggal}={}){
-  const j=+jumlah||0;if(!S.material.some(m=>m.id===materialId)||j<=0)return null;
-  jenis=jenis==="keluar"?"keluar":"masuk";
-  if(jenis==="keluar"&&j>stokSekarang(proyekId||proyekAktif,materialId))return null;
-  const x={id:uid(),proyekId:proyekId||proyekAktif,materialId,
-   tanggal:tanggal||hariIni(),jenis,jumlah:j};
+  .filter(x=>x.proyekId===proyekId&&x.materialId===materialId&&!x.batal)
+  .reduce((t,x)=>t+(x.jenis==="masuk"?x.jumlah
+    :x.jenis==="opname"?(+x.selisih||0):-x.jumlah),0);}
+function tambahGerakanStok({proyekId,materialId,jenis,jumlah,tanggal,
+    pemasok,suratJalan,hargaSatuan,stokFisik}={}){
+  if(!S.material.some(m=>m.id===materialId))return null;
+  const pid=proyekId||proyekAktif;
+  jenis=["keluar","opname"].includes(jenis)?jenis:"masuk";
+  const x={id:uid(),proyekId:pid,materialId,tanggal:tanggal||hariIni(),jenis,
+   pemasok:String(pemasok||"").trim(),suratJalan:String(suratJalan||"").trim(),
+   hargaSatuan:+hargaSatuan>0?+hargaSatuan:0,batal:false};
+  if(jenis==="opname"){
+    // opname: isi stok fisik hasil hitung gudang, selisihnya yang tercatat
+    const fisik=stokFisik!=null?+stokFisik:+jumlah;
+    if(!(fisik>=0))return null;
+    x.jumlah=fisik;x.stokFisik=fisik;
+    x.selisih=+(fisik-stokSekarang(pid,materialId)).toFixed(2);
+  }else{
+    const j=+jumlah||0;if(j<=0)return null;
+    if(jenis==="keluar"&&j>stokSekarang(pid,materialId))return null;
+    x.jumlah=j;}
   S.stok.push(x);simpan();return x;}
-function editGerakanStok(id,ubah={}){const x=S.stok.find(v=>v.id===id);if(!x)return null;
+function editGerakanStok(id,ubah={}){const x=S.stok.find(v=>v.id===id);
+  if(!x||x.batal)return null;
   const lama={...x};
-  if(ubah.jenis==="masuk"||ubah.jenis==="keluar")x.jenis=ubah.jenis;
-  if(ubah.jumlah!=null&&+ubah.jumlah>0)x.jumlah=+ubah.jumlah;
+  if(["masuk","keluar","opname"].includes(ubah.jenis))x.jenis=ubah.jenis;
   if(ubah.tanggal)x.tanggal=ubah.tanggal;
+  if(ubah.pemasok!=null)x.pemasok=String(ubah.pemasok).trim();
+  if(ubah.suratJalan!=null)x.suratJalan=String(ubah.suratJalan).trim();
+  if(ubah.hargaSatuan!=null&&+ubah.hargaSatuan>=0)x.hargaSatuan=+ubah.hargaSatuan;
+  if(x.jenis==="opname"){
+    const fisik=ubah.stokFisik!=null?+ubah.stokFisik
+      :(ubah.jumlah!=null?+ubah.jumlah:x.stokFisik??x.jumlah);
+    if(!(fisik>=0)){Object.assign(x,lama);return null;}
+    // selisih dihitung dari stok tanpa gerakan ini sendiri
+    const tanpa=S.stok.filter(v=>v.id!==id&&v.proyekId===x.proyekId
+        &&v.materialId===x.materialId&&!v.batal)
+      .reduce((t,v)=>t+(v.jenis==="masuk"?v.jumlah
+        :v.jenis==="opname"?(+v.selisih||0):-v.jumlah),0);
+    x.jumlah=fisik;x.stokFisik=fisik;x.selisih=+(fisik-tanpa).toFixed(2);
+  }else{
+    if(ubah.jumlah!=null&&+ubah.jumlah>0)x.jumlah=+ubah.jumlah;
+    delete x.stokFisik;delete x.selisih;}
   if(stokSekarang(x.proyekId,x.materialId)<0){Object.assign(x,lama);return null;}
   simpan();return x;}
 function hapusGerakanStok(id){const x=S.stok.find(v=>v.id===id);if(!x)return false;
@@ -1063,6 +1171,182 @@ function ubahRuangan(id,ubah={}){const r=S.ruangan.find(x=>x.id===id);if(!r)retu
 function hapusRuanganBaru(id){const n=S.ruangan.length;
   S.ruangan=S.ruangan.filter(x=>x.id!==id);
   if(S.ruangan.length!==n)simpan();return S.ruangan.length!==n;}
+
+/* ---------- batch3 video baru: intake lahan, gudang surat jalan,
+   laporan foto progress, galian-timbunan (linkvara/octopus/papi_fatihh
+   12 Des 2026) ---------- */
+/* intake lahan: luas tanah 4 sisi dari 2 segitiga Heron, diagonal membagi
+   lahan jadi segitiga (AB,BC,diagonal) + (CD,DA,diagonal) */
+function luasSegitigaHeron(a,b,c){
+  a=+a||0;b=+b||0;c=+c||0;
+  if(a<=0||b<=0||c<=0)return null;
+  if(a+b<=c||a+c<=b||b+c<=a)return null; // segitiga mustahil / gepeng
+  const s=(a+b+c)/2;
+  return Math.sqrt(s*(s-a)*(s-b)*(s-c));}
+function hitungIntakeLahan(data={}){
+  const ab=+data.sisiAB||0,bc=+data.sisiBC||0,cd=+data.sisiCD||0,
+    da=+data.sisiDA||0,diagonal=+data.diagonal||0;
+  const seg1=luasSegitigaHeron(ab,bc,diagonal);
+  const seg2=luasSegitigaHeron(cd,da,diagonal);
+  const peringatan=[];
+  if(seg1==null)peringatan.push("Segitiga 1 (sisi A-B, B-C, diagonal) tidak masuk akal — cek lagi ukuran meterannya.");
+  if(seg2==null)peringatan.push("Segitiga 2 (sisi C-D, D-A, diagonal) tidak masuk akal — cek lagi ukuran meterannya.");
+  const programRuang=(data.programRuang||[]).map(r=>({
+    id:r.id||uid(),nama:String(r.nama||"").trim(),luas:+r.luas||0}))
+    .filter(r=>r.nama&&r.luas>0);
+  const totalProgram=+programRuang.reduce((t,r)=>t+r.luas,0).toFixed(2);
+  const hargaPerM2=+data.hargaPerM2||0,luasBangunan=+data.luasBangunan||0;
+  const toleransiPct=Math.max(0,+data.toleransiPct||0);
+  const estimasiDasar=Math.round(hargaPerM2*luasBangunan);
+  const estimasiAtas=Math.round(estimasiDasar*(1+toleransiPct/100));
+  return {sisiAB:ab,sisiBC:bc,sisiCD:cd,sisiDA:da,diagonal,
+    segitiga1:seg1==null?null:+seg1.toFixed(2),
+    segitiga2:seg2==null?null:+seg2.toFixed(2),
+    luasLahan:(seg1==null||seg2==null)?null:+(seg1+seg2).toFixed(2),
+    valid:seg1!=null&&seg2!=null,peringatan,programRuang,totalProgram,
+    hargaPerM2,luasBangunan,toleransiPct,estimasiDasar,estimasiAtas};}
+function tambahIntakeLahan(data={}){
+  const item={id:uid(),proyekId:data.proyekId||proyekAktif,
+    nama:String(data.nama||"").trim()||"Lahan tanpa nama",
+    sisiAB:+data.sisiAB||0,sisiBC:+data.sisiBC||0,sisiCD:+data.sisiCD||0,
+    sisiDA:+data.sisiDA||0,diagonal:+data.diagonal||0,
+    catatanBatas:String(data.catatanBatas||""),
+    catatanBanjir:String(data.catatanBanjir||""),
+    catatanAkses:String(data.catatanAkses||""),
+    programRuang:(data.programRuang||[]).map(r=>({id:r.id||uid(),
+      nama:String(r.nama||"").trim(),luas:+r.luas||0})).filter(r=>r.nama&&r.luas>0),
+    hargaPerM2:+data.hargaPerM2||0,luasBangunan:+data.luasBangunan||0,
+    toleransiPct:Math.max(0,+data.toleransiPct||0),
+    tanggal:data.tanggal||hariIni()};
+  S.intakeLahan.push(item);simpan();return item;}
+function editIntakeLahan(id,ubah={}){
+  const item=S.intakeLahan.find(x=>x.id===id);if(!item)return null;
+  if(ubah.nama!=null&&String(ubah.nama).trim())item.nama=String(ubah.nama).trim();
+  ["sisiAB","sisiBC","sisiCD","sisiDA","diagonal","hargaPerM2","luasBangunan"]
+    .forEach(k=>{if(ubah[k]!=null&&+ubah[k]>=0)item[k]=+ubah[k];});
+  if(ubah.toleransiPct!=null&&+ubah.toleransiPct>=0)item.toleransiPct=+ubah.toleransiPct;
+  ["catatanBatas","catatanBanjir","catatanAkses"].forEach(k=>{
+    if(ubah[k]!=null)item[k]=String(ubah[k]);});
+  if(Array.isArray(ubah.programRuang))item.programRuang=ubah.programRuang
+    .map(r=>({id:r.id||uid(),nama:String(r.nama||"").trim(),luas:+r.luas||0}))
+    .filter(r=>r.nama&&r.luas>0);
+  simpan();return item;}
+function hapusIntakeLahan(id){const n=S.intakeLahan.length;
+  S.intakeLahan=S.intakeLahan.filter(x=>x.id!==id);
+  if(S.intakeLahan.length!==n)simpan();return S.intakeLahan.length!==n;}
+function tambahProgramRuang(intakeId,{nama,luas}={}){
+  const item=S.intakeLahan.find(x=>x.id===intakeId);
+  nama=String(nama||"").trim();
+  if(!item||!nama||!(+luas>0))return null;
+  const ruang={id:uid(),nama,luas:+luas};
+  item.programRuang=item.programRuang||[];item.programRuang.push(ruang);
+  simpan();return ruang;}
+function editProgramRuang(intakeId,ruangId,ubah={}){
+  const item=S.intakeLahan.find(x=>x.id===intakeId);
+  const ruang=item?.programRuang?.find(r=>r.id===ruangId);
+  if(!ruang)return null;
+  if(ubah.nama!=null&&String(ubah.nama).trim())ruang.nama=String(ubah.nama).trim();
+  if(ubah.luas!=null&&+ubah.luas>0)ruang.luas=+ubah.luas;
+  simpan();return ruang;}
+function hapusProgramRuang(intakeId,ruangId){
+  const item=S.intakeLahan.find(x=>x.id===intakeId);if(!item)return false;
+  const n=(item.programRuang||[]).length;
+  item.programRuang=(item.programRuang||[]).filter(r=>r.id!==ruangId);
+  if(item.programRuang.length!==n)simpan();
+  return item.programRuang.length!==n;}
+
+/* gudang naik kelas: pemasok + surat jalan + riwayat harga + opname +
+   batal transaksi (riwayat tetap tampil berlabel batal) */
+function riwayatHargaMaterial(materialId,proyekId){
+  return S.stok.filter(x=>x.materialId===materialId&&x.jenis==="masuk"
+      &&!x.batal&&+x.hargaSatuan>0
+      &&(!proyekId||x.proyekId===proyekId))
+    .slice().sort((a,b)=>String(a.tanggal||"").localeCompare(String(b.tanggal||"")))
+    .map(x=>({tanggal:x.tanggal,pemasok:x.pemasok||"",
+      suratJalan:x.suratJalan||"",hargaSatuan:+x.hargaSatuan,jumlah:x.jumlah}));}
+function batalkanGerakanStok(id){
+  const x=S.stok.find(v=>v.id===id);
+  if(!x||x.batal)return null;
+  x.batal=true;
+  if(stokSekarang(x.proyekId,x.materialId)<0){x.batal=false;return null;}
+  x.batalTanggal=hariIni();simpan();return x;}
+
+/* laporan foto progress 0/50/100% per pekerjaan */
+const TAHAP_FOTO_PROGRESS=[0,50,100];
+function fmtWaktuID(iso){
+  const d=new Date(iso);if(isNaN(d))return iso||"-";
+  const bagian=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",
+    day:"numeric",month:"short",year:"numeric",hour:"2-digit",
+    minute:"2-digit",hour12:false}).formatToParts(d);
+  const ambil=t=>bagian.find(b=>b.type===t)?.value||"";
+  return `${ambil("day")} ${ambil("month")} ${ambil("year")}, `+
+    `${ambil("hour")}.${ambil("minute")} WIB`;}
+function tambahFotoProgress(data={}){
+  const pekerjaan=String(data.pekerjaan||"").trim();
+  const tahap=+data.tahap;
+  if(!pekerjaan||!TAHAP_FOTO_PROGRESS.includes(tahap)||!data.dataUrl)return null;
+  const foto={id:uid(),proyekId:data.proyekId||proyekAktif,jenis:"progress",
+    pekerjaan,tahap,keterangan:String(data.keterangan||""),
+    nama:data.nama||"foto-progress",tanggal:hariIni(),
+    waktu:data.waktu||new Date().toISOString(),dataUrl:data.dataUrl};
+  S.foto.push(foto);simpan();return foto;}
+function editFotoProgress(id,ubah={}){
+  const foto=S.foto.find(f=>f.id===id&&f.jenis==="progress");if(!foto)return null;
+  if(ubah.pekerjaan!=null&&String(ubah.pekerjaan).trim())
+    foto.pekerjaan=String(ubah.pekerjaan).trim();
+  if(ubah.tahap!=null&&TAHAP_FOTO_PROGRESS.includes(+ubah.tahap))
+    foto.tahap=+ubah.tahap;
+  if(ubah.keterangan!=null)foto.keterangan=String(ubah.keterangan);
+  simpan();return foto;}
+function hapusFotoProgress(id){const n=S.foto.length;
+  S.foto=S.foto.filter(f=>!(f.id===id&&f.jenis==="progress"));
+  if(S.foto.length!==n)simpan();return S.foto.length!==n;}
+function daftarFotoProgress(proyekId,filterPekerjaan=""){
+  return S.foto.filter(f=>f.proyekId===proyekId&&f.jenis==="progress"
+      &&(!filterPekerjaan||f.pekerjaan===filterPekerjaan))
+    .slice().sort((a,b)=>(a.tahap-b.tahap)
+      ||String(a.waktu||a.tanggal||"").localeCompare(String(b.waktu||b.tanggal||"")));}
+
+/* galian-timbunan sederhana per segmen (panjang x lebar x dalam) */
+function volumeSegmenGalian(seg){
+  return +(((+seg.panjang||0)*(+seg.lebar||0)*(+seg.dalam||0))).toFixed(2);}
+function hitungGalianTimbunan(segmen,hargaPerM3){
+  const daftar=(segmen||[]).map(s=>({...s,volume:volumeSegmenGalian(s)}));
+  const totalGalian=+daftar.filter(s=>s.jenis!=="timbunan")
+    .reduce((t,s)=>t+s.volume,0).toFixed(2);
+  const totalTimbunan=+daftar.filter(s=>s.jenis==="timbunan")
+    .reduce((t,s)=>t+s.volume,0).toFixed(2);
+  const harga=+hargaPerM3||0;
+  return {segmen:daftar,totalGalian,totalTimbunan,
+    selisih:+(totalGalian-totalTimbunan).toFixed(2),hargaPerM3:harga,
+    biayaGalian:Math.round(totalGalian*harga),
+    biayaTimbunan:Math.round(totalTimbunan*harga),
+    totalBiaya:Math.round((totalGalian+totalTimbunan)*harga)};}
+function tambahSegmenGalian(data={}){
+  const seg={id:uid(),proyekId:data.proyekId||proyekAktif,
+    nama:String(data.nama||"").trim()||"Segmen tanpa nama",
+    jenis:data.jenis==="timbunan"?"timbunan":"galian",
+    panjang:+data.panjang||0,lebar:+data.lebar||0,dalam:+data.dalam||0};
+  if(seg.panjang<=0||seg.lebar<=0||seg.dalam<=0)return null;
+  S.galianTimbunan.push(seg);simpan();return seg;}
+function editSegmenGalian(id,ubah={}){
+  const seg=S.galianTimbunan.find(x=>x.id===id);if(!seg)return null;
+  if(ubah.nama!=null&&String(ubah.nama).trim())seg.nama=String(ubah.nama).trim();
+  if(ubah.jenis==="galian"||ubah.jenis==="timbunan")seg.jenis=ubah.jenis;
+  ["panjang","lebar","dalam"].forEach(k=>{
+    if(ubah[k]!=null&&+ubah[k]>0)seg[k]=+ubah[k];});
+  simpan();return seg;}
+function hapusSegmenGalian(id){const n=S.galianTimbunan.length;
+  S.galianTimbunan=S.galianTimbunan.filter(x=>x.id!==id);
+  if(S.galianTimbunan.length!==n)simpan();
+  return S.galianTimbunan.length!==n;}
+function teksGalianWA(hasil,namaProyek){
+  return `Galian & timbunan${namaProyek?` — ${namaProyek}`:""}\n`+
+   hasil.segmen.map(s=>`- ${s.nama} (${s.jenis}): ${s.panjang} x ${s.lebar} x ${s.dalam} m = ${s.volume} m³`).join("\n")+
+   `\nTotal galian: ${hasil.totalGalian} m³\nTotal timbunan: ${hasil.totalTimbunan} m³`+
+   `\nSelisih (galian - timbunan): ${hasil.selisih} m³`+
+   `\nHarga: ${rp(hasil.hargaPerM3)}/m³ (ASUMSI bisa diubah)`+
+   `\nTotal biaya: ${rp(hasil.totalBiaya)}`;}
 
 /* ---------- tampilan batch1 ---------- */
 function vPenawaranCepat(){if(peran()==="owner")return "";
@@ -1898,6 +2182,232 @@ window.kirimWA=id=>{const per=S.periode.find(x=>x.id===id);
   items.map(i=>slipBarisWA(i)).join("\n")+
   `\nTotal kewajiban mandor: ${rp(filter?items.reduce((t,i)=>t+i.sisaBayar,0):per.totalKewajiban)}`;
   window.open("https://wa.me/?text="+encodeURIComponent(teks),"_blank");};
+/* ---------- tampilan batch3 ---------- */
+function vIntakeLahan(){if(peran()==="owner")return "";
+  const daftar=S.intakeLahan.filter(x=>x.proyekId===proyekAktif);
+  const edit=daftar.find(x=>x.id===window._editIntake);
+  const angka=(id,label,nilai)=>`<label>${label}</label>
+   <input id="${id}" type="number" step="any" min="0" value="${nilai??""}">`;
+  return `<div class="kartu" id="intakeLahan"><h2>Ukur Lahan & Perkiraan Biaya Awal</h2>
+  <p class="besar">Ukur 4 sisi tanah + garis diagonal dari sudut ke sudut.
+  Luas dihitung dari dua segitiga. Catat juga batas tanah, banjir, dan akses
+  masuk material.</p>
+  ${internal()?`<details class="lipat" id="formIntake" ${edit?"open":""}>
+   <summary>${edit?"✏️ Ubah data lahan":"➕ Catat lahan baru"}</summary>
+   <label>Nama lahan / calon proyek</label>
+   <input id="ilNama" value="${esc(edit?.nama||"")}" placeholder="mis. Tanah Pak Haji, gang sebelah">
+   ${angka("ilAB","Sisi A-B (m)",edit?.sisiAB)}${angka("ilBC","Sisi B-C (m)",edit?.sisiBC)}
+   ${angka("ilCD","Sisi C-D (m)",edit?.sisiCD)}${angka("ilDA","Sisi D-A (m)",edit?.sisiDA)}
+   ${angka("ilDiagonal","Diagonal sudut ke sudut (m)",edit?.diagonal)}
+   <label>Catatan batas tanah (patok, tetangga, sertifikat)</label>
+   <textarea id="ilBatas" rows="2">${esc(edit?.catatanBatas||"")}</textarea>
+   <label>Catatan banjir / genangan</label>
+   <textarea id="ilBanjir" rows="2">${esc(edit?.catatanBanjir||"")}</textarea>
+   <label>Catatan akses (jalan masuk truk, lebar gang)</label>
+   <textarea id="ilAkses" rows="2">${esc(edit?.catatanAkses||"")}</textarea>
+   <h3>Perkiraan biaya bangunan</h3>
+   ${angka("ilHargaM2","Harga bangunan per m² (Rp, bisa diubah)",edit?.hargaPerM2??6000000)}
+   ${angka("ilLuasBangunan","Luas bangunan rencana (m²)",edit?.luasBangunan)}
+   ${angka("ilToleransi","Cadangan / toleransi (%)",edit?.toleransiPct??15)}
+   <div class="baris-tombol">
+    <button onclick="simpanIntakeUI()">${edit?"Simpan perubahan lahan":"➕ Simpan lahan"}</button>
+    ${edit?'<button class="sekunder" onclick="window._editIntake=null;render()">Batal ubah</button>':""}
+   </div></details>`:""}
+  ${daftar.length?daftar.map(x=>{const h=hitungIntakeLahan(x);return `
+   <div class="kartu-orang"><div class="nama-orang">${esc(x.nama)}</div>
+   <div class="besar">Sisi ${x.sisiAB} / ${x.sisiBC} / ${x.sisiCD} / ${x.sisiDA} m ·
+    diagonal ${x.diagonal} m</div>
+   ${h.valid?`<div class="besar">Luas lahan <strong>${String(h.luasLahan).replace(".",",")} m²</strong>
+     (segitiga 1 ${String(h.segitiga1).replace(".",",")} + segitiga 2 ${String(h.segitiga2).replace(".",",")} m²)</div>`
+    :h.peringatan.map(w=>`<p class="peringatan">⚠️ ${esc(w)}</p>`).join("")}
+   ${x.catatanBatas?`<div class="besar">Batas: ${esc(x.catatanBatas)}</div>`:""}
+   ${x.catatanBanjir?`<div class="besar">Banjir: ${esc(x.catatanBanjir)}</div>`:""}
+   ${x.catatanAkses?`<div class="besar">Akses: ${esc(x.catatanAkses)}</div>`:""}
+   <h3>Ruang yang direncanakan</h3>
+   ${(x.programRuang||[]).length?(x.programRuang||[]).map(r=>`
+     <div class="riwayat-kartu"><span class="besar">${esc(r.nama)} — ${r.luas} m²</span>
+     ${internal()?`<span class="baris-tombol">
+      <button class="sekunder" onclick="editProgramRuangUI('${x.id}','${r.id}')">✏️ Ubah ruang</button>
+      <button class="bahaya" onclick="hapusProgramRuangUI('${x.id}','${r.id}')">🗑 Hapus ruang</button>
+     </span>`:""}</div>`).join("")
+     :'<p class="besar">Belum ada ruang direncanakan.</p>'}
+   <div class="besar">Total ruang rencana: <strong>${h.totalProgram} m²</strong></div>
+   ${internal()?`<label>Nama ruang baru</label><input id="prNama_${x.id}" placeholder="mis. Kamar utama">
+    <label>Luas ruang (m²)</label><input id="prLuas_${x.id}" type="number" step="any" min="0">
+    <button class="tombol-besar" onclick="tambahProgramRuangUI('${x.id}')">➕ Tambah ruang</button>`:""}
+   <div class="besar">Perkiraan biaya bangunan ${h.luasBangunan} m² × ${rp(h.hargaPerM2)}/m²:
+    <strong>${rp(h.estimasiDasar)} s.d. ${rp(h.estimasiAtas)}</strong>
+    (cadangan ${h.toleransiPct}%). Ini perkiraan awal, bukan RAB.</div>
+   ${internal()?`<div class="baris-tombol">
+    <button class="sekunder" onclick="window._editIntake='${x.id}';render();gulirKe('formIntake')">✏️ Ubah lahan</button>
+    <button class="bahaya" onclick="hapusIntakeUI('${x.id}')">🗑 Hapus lahan</button>
+   </div>`:""}</div>`;}).join("")
+   :'<p class="besar">Belum ada data lahan di proyek ini.</p>'}
+  </div>`;}
+window.simpanIntakeUI=()=>{const data={nama:$("#ilNama").value,
+   sisiAB:+$("#ilAB").value||0,sisiBC:+$("#ilBC").value||0,
+   sisiCD:+$("#ilCD").value||0,sisiDA:+$("#ilDA").value||0,
+   diagonal:+$("#ilDiagonal").value||0,catatanBatas:$("#ilBatas").value,
+   catatanBanjir:$("#ilBanjir").value,catatanAkses:$("#ilAkses").value,
+   hargaPerM2:+$("#ilHargaM2").value||0,luasBangunan:+$("#ilLuasBangunan").value||0,
+   toleransiPct:+$("#ilToleransi").value||0};
+  const hasil=window._editIntake?editIntakeLahan(window._editIntake,data)
+    :tambahIntakeLahan(data);
+  if(!hasil)return toast("Data lahan tidak ditemukan");
+  const h=hitungIntakeLahan(hasil);window._editIntake=null;
+  toast(h.valid?`Lahan tersimpan, luas ${h.luasLahan} m²`
+    :"Lahan tersimpan, tapi ukuran segitiganya tidak masuk akal — cek meteran");
+  render();};
+window.hapusIntakeUI=id=>{const x=S.intakeLahan.find(v=>v.id===id);if(!x)return;
+  if(!confirm(`Hapus data lahan "${x.nama}" beserta daftar ruangnya?`))return;
+  hapusIntakeLahan(id);if(window._editIntake===id)window._editIntake=null;
+  toast("Data lahan dihapus");render();};
+window.tambahProgramRuangUI=intakeId=>{
+  const ruang=tambahProgramRuang(intakeId,{nama:$("#prNama_"+intakeId).value,
+    luas:+$("#prLuas_"+intakeId).value||0});
+  if(!ruang)return toast("Isi nama ruang dan luasnya dulu");
+  toast(`Ruang ${ruang.nama} ditambah`);render();};
+window.editProgramRuangUI=(intakeId,ruangId)=>{
+  const item=S.intakeLahan.find(x=>x.id===intakeId);
+  const ruang=item?.programRuang?.find(r=>r.id===ruangId);if(!ruang)return;
+  const nama=prompt("Nama ruang:",ruang.nama);if(nama==null)return;
+  const luas=prompt("Luas ruang (m²):",ruang.luas);if(luas==null)return;
+  const hasil=editProgramRuang(intakeId,ruangId,
+    {nama,luas:+String(luas).replace(",",".")||0});
+  toast(hasil?"Ruang diubah":"Luas ruang harus lebih dari 0");render();};
+window.hapusProgramRuangUI=(intakeId,ruangId)=>{
+  const item=S.intakeLahan.find(x=>x.id===intakeId);
+  const ruang=item?.programRuang?.find(r=>r.id===ruangId);if(!ruang)return;
+  if(!confirm(`Hapus ruang "${ruang.nama}" dari rencana?`))return;
+  hapusProgramRuang(intakeId,ruangId);toast("Ruang dihapus");render();};
+
+function vGalianTimbunan(){if(peran()==="owner")return "";
+  const p=proyek();if(!p)return "";
+  const segmen=S.galianTimbunan.filter(x=>x.proyekId===proyekAktif);
+  const hargaM3=p.hargaGalianM3??harga("harga_galian_timbunan_m3");
+  const h=hitungGalianTimbunan(segmen,hargaM3);
+  const edit=segmen.find(x=>x.id===window._editSegmen);
+  return `<div class="kartu" id="galianTimbunan"><h2>Hitung Galian & Timbunan</h2>
+  <p class="besar">Bagi galian/timbunan jadi potongan-potongan. Tiap potongan:
+  panjang × lebar × dalam. Total dan biayanya langsung keluar.</p>
+  ${segmen.length?h.segmen.map(s=>`<div class="kartu-orang">
+    <div class="nama-orang">${esc(s.nama)} (${s.jenis})</div>
+    <div class="besar">${s.panjang} × ${s.lebar} × ${s.dalam} m =
+     <strong>${String(s.volume).replace(".",",")} m³</strong></div>
+    ${internal()?`<div class="baris-tombol">
+     <button class="sekunder" onclick="window._editSegmen='${s.id}';render();gulirKe('formSegmen')">✏️ Ubah potongan</button>
+     <button class="bahaya" onclick="hapusSegmenUI('${s.id}')">🗑 Hapus potongan</button>
+    </div>`:""}</div>`).join("")
+   :'<p class="besar">Belum ada potongan galian/timbunan.</p>'}
+  ${internal()?`<details class="lipat" id="formSegmen" ${edit?"open":""}>
+   <summary>${edit?"✏️ Ubah potongan":"➕ Tambah potongan galian/timbunan"}</summary>
+   <label>Nama potongan</label><input id="gtNama" value="${esc(edit?.nama||"")}"
+    placeholder="mis. Galian pondasi depan">
+   <label>Jenis</label><select id="gtJenis">
+    <option value="galian" ${edit?.jenis!=="timbunan"?"selected":""}>Galian (tanah digali)</option>
+    <option value="timbunan" ${edit?.jenis==="timbunan"?"selected":""}>Timbunan (tanah diurug)</option></select>
+   <label>Panjang (m)</label><input id="gtPanjang" type="number" step="any" min="0" value="${edit?.panjang??""}">
+   <label>Lebar (m)</label><input id="gtLebar" type="number" step="any" min="0" value="${edit?.lebar??""}">
+   <label>Dalam / tinggi urugan (m)</label><input id="gtDalam" type="number" step="any" min="0" value="${edit?.dalam??""}">
+   <div class="baris-tombol">
+    <button onclick="simpanSegmenUI()">${edit?"Simpan perubahan potongan":"➕ Tambah potongan"}</button>
+    ${edit?'<button class="sekunder" onclick="window._editSegmen=null;render()">Batal ubah</button>':""}
+   </div></details>
+  <label>Harga galian/timbunan per m³ (Rp, ASUMSI bisa diubah)</label>
+  <input id="gtHarga" type="number" min="0" value="${hargaM3}">
+  <button class="tombol-besar" onclick="simpanHargaGalianUI()">Simpan harga & hitung ulang</button>`:""}
+  <div class="besar">Total galian: <strong>${String(h.totalGalian).replace(".",",")} m³</strong> (${rp(h.biayaGalian)})<br>
+   Total timbunan: <strong>${String(h.totalTimbunan).replace(".",",")} m³</strong> (${rp(h.biayaTimbunan)})<br>
+   Selisih galian − timbunan: <strong>${String(h.selisih).replace(".",",")} m³</strong>
+   ${h.selisih>0?"(tanah sisa perlu dibuang)":h.selisih<0?"(perlu tanah urug tambahan)":"(seimbang)"}<br>
+   <strong>Total biaya: ${rp(h.totalBiaya)}</strong> (${rp(h.hargaPerM3)}/m³)</div>
+  <button class="tombol-besar sekunder" onclick="kirimWAGalian()">Kirim hitungan via WhatsApp</button>
+  </div>`;}
+window.simpanSegmenUI=()=>{const data={nama:$("#gtNama").value,
+   jenis:$("#gtJenis").value,panjang:+$("#gtPanjang").value||0,
+   lebar:+$("#gtLebar").value||0,dalam:+$("#gtDalam").value||0};
+  const hasil=window._editSegmen?editSegmenGalian(window._editSegmen,data)
+    :tambahSegmenGalian(data);
+  if(!hasil)return toast("Panjang, lebar, dan dalam harus lebih dari 0");
+  window._editSegmen=null;toast("Potongan tersimpan");render();};
+window.hapusSegmenUI=id=>{const s=S.galianTimbunan.find(x=>x.id===id);if(!s)return;
+  if(!confirm(`Hapus potongan "${s.nama}"?`))return;
+  hapusSegmenGalian(id);if(window._editSegmen===id)window._editSegmen=null;
+  toast("Potongan dihapus");render();};
+window.simpanHargaGalianUI=()=>{const p=proyek();if(!p)return;
+  p.hargaGalianM3=Math.max(0,+$("#gtHarga").value||0);simpan();
+  toast("Harga galian/timbunan tersimpan");render();};
+window.kirimWAGalian=()=>{const p=proyek();if(!p)return;
+  const h=hitungGalianTimbunan(
+    S.galianTimbunan.filter(x=>x.proyekId===proyekAktif),
+    p.hargaGalianM3??harga("harga_galian_timbunan_m3"));
+  window.open("https://wa.me/?text="+
+    encodeURIComponent(teksGalianWA(h,p.nama)),"_blank");};
+
+function vFotoProgress(){
+  const semua=daftarFotoProgress(proyekAktif);
+  const daftarPekerjaan=[...new Set(semua.map(f=>f.pekerjaan))];
+  const filter=window._filterFotoProgress||"";
+  const daftar=daftarFotoProgress(proyekAktif,filter);
+  const pekerjaanRAB=[...new Set(S.rab.filter(r=>r.proyekId===proyekAktif)
+    .map(r=>r.pekerjaan))];
+  return `<div class="kartu" id="fotoProgress"><h2>Laporan Foto Pekerjaan (0% / 50% / 100%)</h2>
+  <p class="besar">Foto tiap pekerjaan sebelum mulai (0%), tengah jalan (50%),
+  dan selesai (100%). Tanggal + jam tercatat otomatis. Urutan galeri:
+  tahap dulu, lalu waktu.</p>
+  ${internal()?`<label>Nama pekerjaan</label>
+   <input id="fpPekerjaan" list="fpDaftarPekerjaan" placeholder="mis. Pasang keramik ruang tamu">
+   <datalist id="fpDaftarPekerjaan">${pekerjaanRAB.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+   <label>Tahap pekerjaan</label><select id="fpTahap">
+    <option value="0">0% — sebelum mulai</option>
+    <option value="50">50% — tengah jalan</option>
+    <option value="100">100% — selesai</option></select>
+   <label>Keterangan foto</label>
+   <input id="fpKeterangan" placeholder="mis. tampak dari pintu depan">
+   <label>📷 Ambil foto pakai kamera</label>
+   <input type="file" accept="image/*" capture="environment" onchange="tambahFotoProgressUI(this)">
+   <label>🖼️ Atau pilih foto dari galeri</label>
+   <input type="file" accept="image/*" onchange="tambahFotoProgressUI(this)">
+   <p class="redup">Foto dikecilkan maks 1280px, tersimpan lokal di HP ini, tidak diunggah.</p>`:
+   '<p class="besar">Owner bisa melihat laporan foto ini. Yang menambah/mengubah: mandor/kontraktor.</p>'}
+  <label>Tampilkan pekerjaan</label>
+  <select id="fpFilter" onchange="window._filterFotoProgress=this.value;render()">
+   <option value="">Semua pekerjaan</option>
+   ${daftarPekerjaan.map(n=>`<option value="${esc(n)}" ${n===filter?"selected":""}>${esc(n)}</option>`).join("")}
+  </select>
+  ${daftar.length?`<div class="galeri">${daftar.map(f=>`<figure>
+    <img src="${f.dataUrl}" alt="Foto ${esc(f.pekerjaan)} tahap ${f.tahap}%" loading="lazy">
+    <figcaption><strong>${esc(f.pekerjaan)} — ${f.tahap}%</strong><br>
+    ${f.keterangan?esc(f.keterangan)+"<br>":""}${fmtWaktuID(f.waktu||f.tanggal)}
+    ${internal()?`<div class="baris-tombol">
+     <button class="sekunder" onclick="editFotoProgressUI('${f.id}')">✏️ Ubah foto</button>
+     <button class="bahaya" onclick="hapusFotoProgressUI('${f.id}')">🗑 Hapus foto</button>
+    </div>`:""}</figcaption></figure>`).join("")}</div>`
+   :'<p class="besar">Belum ada foto laporan untuk pilihan ini.</p>'}
+  <button class="tombol-besar sekunder" onclick="cetakLaporan('foto-progress')">🖨️ Cetak laporan foto</button>
+  </div>`;}
+window.tambahFotoProgressUI=async input=>{const f=input.files[0];if(!f)return;
+  const pekerjaan=$("#fpPekerjaan").value.trim();
+  if(!pekerjaan)return toast("Isi nama pekerjaan dulu sebelum ambil foto");
+  try{const dataUrl=await kompresFoto(f);
+   const foto=tambahFotoProgress({pekerjaan,tahap:+$("#fpTahap").value,
+     keterangan:$("#fpKeterangan").value,nama:f.name||"foto-progress",dataUrl});
+   if(!foto)return toast("Foto gagal disimpan, cek nama pekerjaan & tahap");
+   toast(`Foto ${foto.pekerjaan} ${foto.tahap}% tersimpan`);render();}
+  catch(e){toast("Foto gagal diproses: "+e.message);}};
+window.editFotoProgressUI=id=>{
+  const f=S.foto.find(x=>x.id===id&&x.jenis==="progress");if(!f)return;
+  const pekerjaan=prompt("Nama pekerjaan:",f.pekerjaan);if(pekerjaan==null)return;
+  const tahap=prompt("Tahap (isi 0, 50, atau 100):",f.tahap);if(tahap==null)return;
+  const keterangan=prompt("Keterangan foto:",f.keterangan||"");
+  if(keterangan==null)return;
+  const hasil=editFotoProgress(id,{pekerjaan,tahap:+tahap,keterangan});
+  toast(hasil?"Foto laporan diubah":"Tahap harus 0, 50, atau 100");render();};
+window.hapusFotoProgressUI=id=>{
+  const f=S.foto.find(x=>x.id===id&&x.jenis==="progress");if(!f)return;
+  if(!confirm(`Hapus foto "${f.pekerjaan}" tahap ${f.tahap}%?`))return;
+  hapusFotoProgress(id);toast("Foto laporan dihapus");render();};
+
 function vKalkulator(){const [jenisPeran,keahlian]=peran().split(":");
   const daftar=Object.entries(KALKULATOR).filter(([k,v])=>jenisPeran!=="tukang"||v.keahlian.includes(keahlian));
   if(!daftar.length)return `<h1>Kalkulator</h1><p>Kalkulator keahlianmu menyusul.</p>`;
@@ -1908,13 +2418,18 @@ function vKalkulator(){const [jenisPeran,keahlian]=peran().split(":");
    <div id="klHasil">${hasilKalkulator?tabelHasilKalkulator(hasilKalkulator):""}</div></div>
   <p class="redup">Harga dari Katalog Harga Indonesia (menu Lainnya): patokan tengah riset pasar Indonesia
   (Jabodetabek, 12 Des 2026), rentang + sumber tampil di sana — ubah sesuai tokomu.</p>
-  ${vPenawaranCepat()}${vEstimasiCepat()}${vDenah()}${vKonverter()}`;}
+  ${vPenawaranCepat()}${vEstimasiCepat()}${vIntakeLahan()}${vGalianTimbunan()}${vDenah()}${vKonverter()}`;}
 function tabelHasilKalkulator(h){return `<h2>${esc(h.pekerjaan)} — ${h.volume} ${h.satuan}</h2>
   ${tabel(["Bahan","Teoritis","Beli kemasan","Biaya","Rumus"],h.bahan.map(b=>
    `<tr><td>${esc(b[0])}</td><td>${b[5]!=null?`${(+b[5]).toLocaleString("id-ID",{maximumFractionDigits:2})} ${esc(b[6]||b[2])}`:"-"}</td><td>${b[1]} ${esc(b[2])}</td><td class="kanan">${rp(b[3])}</td><td class="redup">${esc(b[4])}</td></tr>`).join(""))}
-  <p>Material <strong>${rp(h.material)}</strong>${peran()==="owner"?"":` · Upah <strong>${rp(h.upah)}</strong>`} · Total <strong>${rp(h.total)}</strong></p>
+  <p>Material <strong>${rp(h.material)}</strong>${peran()==="owner"?"":` · Upah <strong>${rp(h.upah)}</strong>`} · Total <strong>${rp(h.total)}</strong>${h.perM2?` · Per m² <strong>${rp(h.perM2)}</strong>`:""}</p>
   <p class="redup">Sumber: ${esc(h.sumber)}</p>
-  ${internal()?`<button class="kecil" onclick="kalkulatorKeRAB()">Masukkan ke RAB proyek aktif</button>`:""}`;}
+  <div class="baris-tombol">
+  ${internal()?`<button class="sekunder" onclick="kalkulatorKeRAB()">Masukkan ke RAB + daftar belanja</button>`:""}
+  <button class="sekunder" onclick="kirimWAKalkulator()">Kirim hasil via WhatsApp</button></div>`;}
+window.kirimWAKalkulator=()=>{if(!hasilKalkulator)return;
+  window.open("https://wa.me/?text="+
+    encodeURIComponent(teksKalkulatorWA(hasilKalkulator,proyek()?.nama)),"_blank");};
 window.jalankanKalkulator=()=>{const jenis=$("#klJenis").value;window._klJenis=jenis;
   const params=paramsKalkulator(jenis);
   hasilKalkulator=KALKULATOR[jenis].hitung(params);$("#klHasil").innerHTML=tabelHasilKalkulator(hasilKalkulator);};
@@ -1923,6 +2438,7 @@ window.kalkulatorKeRAB=()=>{if(!hasilKalkulator)return;const h=hasilKalkulator;
    satuan:h.satuan,volume:h.volume,total:h.total,sumber:h.sumber,
    bahan:h.bahan,material:h.material,upah:h.upah});simpan();toast("Masuk RAB + daftar belanja");};
 const NILAI_AWAL_INPUT={sisi_plester:2,lebar_atas:0.30,lebar_bawah:0.70,tinggi:0.80,harga_m3:854250,
+ p_kolom:0.30,l_kolom:0.30,tinggi_kolom:3.5,jumlah_kolom:10,
  wastage_pct:0.05,lapis:2,plamir_kg_m2:0.15,jarak_x_mm:150,jarak_y_mm:200,lapis:1,tebal_cm:12};
 function isiInputKalkulator(){const el=$("#klJenis");if(!el)return;const jenis=el.value;window._klJenis=jenis;
   $("#klInput").innerHTML=KALKULATOR[jenis].input.map(([k,label,tipe,opsi])=>tipe==="select"
@@ -1980,7 +2496,7 @@ function daftarBelanjaItems(items){
     if(g.satuanBeli==="sak"&&g.satuanTeoritis==="kg"){
       g.beli=Math.ceil(g.teoritis/50); g.biaya=g.beli*harga("semen_sak");}
     else if(g.satuanBeli==="batang"&&g.satuanTeoritis==="m"){
-      const panjang=g.nama.toLowerCase().includes("hollow")?4:6;
+      const panjang=/hollow|kaso/.test(g.nama.toLowerCase())?4:6;
       g.beli=Math.ceil(g.teoritis/panjang); g.biaya=g.beli*g.hargaSatuan;}
     else if(g.satuanBeli==="kaleng"&&g.satuanTeoritis==="liter"){
       g.beli=Math.ceil(g.teoritis/5); g.biaya=g.beli*g.hargaSatuan;}
@@ -2225,8 +2741,10 @@ function kompresFoto(file){return new Promise((resolve,reject)=>{
    catch(e){reject(e);}};
   img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("gambar tidak terbaca"));};
   img.src=url;});}
-window.hapusFoto=id=>{S.foto=S.foto.filter(f=>f.id!==id);simpan();toast("Foto dihapus");render();};
-function vGaleriFoto(){const daftar=S.foto.filter(f=>f.proyekId===proyekAktif);
+window.hapusFoto=id=>{const f=S.foto.find(x=>x.id===id);if(!f)return;
+  if(!confirm(`Hapus foto "${f.nama||f.jenis}"?`))return;
+  S.foto=S.foto.filter(x=>x.id!==id);simpan();toast("Foto dihapus");render();};
+function vGaleriFoto(){const daftar=S.foto.filter(f=>f.proyekId===proyekAktif&&f.jenis!=="progress");
   return `<div class="kartu"><h2>Galeri foto proyek (kamera)</h2>
   <label>Jenis foto</label><select id="ftJenis">
    <option value="progres">Progres lapangan</option><option value="denah">Denah</option>
@@ -2343,13 +2861,23 @@ function vLainnya(){const p=proyek();
   const editKasUI=daftarKas.find(k=>k.id===window._editKas);
   return `<h1>Lainnya</h1>${pilihanProyek()}
   <div class="kartu"><h2>Material & stok proyek</h2>
-  ${stokPer.length?stokPer.map(({m,stok})=>`<div class="kartu-orang">
+  ${stokPer.length?stokPer.map(({m,stok})=>{const riwayatHarga=riwayatHargaMaterial(m.id,p.id);
+   const hargaTerakhir=riwayatHarga[riwayatHarga.length-1];return `<div class="kartu-orang">
    <div class="nama-orang">${esc(m.nama)}</div>
    <div class="besar">Stok <strong>${stok} ${esc(m.satuan)}</strong> · minimum ${m.stokMinimum} ${stok<m.stokMinimum?"⚠️ hampir habis":""} · harga ${rp(m.harga||0)}</div>
+   ${hargaTerakhir?`<div class="besar">Harga beli terakhir: <strong>${rp(hargaTerakhir.hargaSatuan)}/${esc(m.satuan)}</strong>
+     ${hargaTerakhir.pemasok?`dari ${esc(hargaTerakhir.pemasok)}`:""}
+     ${hargaTerakhir.suratJalan?`(surat jalan ${esc(hargaTerakhir.suratJalan)})`:""}
+     · ${fmtTanggalID(hargaTerakhir.tanggal)}</div>
+    <details class="lipat"><summary>Riwayat harga beli (${riwayatHarga.length}× masuk)</summary>
+    ${riwayatHarga.slice().reverse().map(r=>`<div class="besar">${fmtTanggalID(r.tanggal)} ·
+      ${rp(r.hargaSatuan)}/${esc(m.satuan)} · ${r.jumlah} ${esc(m.satuan)}
+      ${r.pemasok?`· ${esc(r.pemasok)}`:""}${r.suratJalan?`· surat jalan ${esc(r.suratJalan)}`:""}</div>`).join("")}
+    </details>`:'<div class="besar">Belum ada riwayat harga beli (isi harga satuan saat stok masuk).</div>'}
    ${internal()?`<div class="baris-tombol">
     <button class="sekunder" onclick="window._editMaterial='${m.id}';render();gulirKe('formMaterial')">✏️ Ubah material</button>
     <button class="bahaya" onclick="hapusMaterialUI('${m.id}')">🗑 Hapus material</button></div>`:""}
-  </div>`).join(""):'<p class="besar">Belum ada material.</p>'}
+  </div>`;}).join(""):'<p class="besar">Belum ada material.</p>'}
   ${internal()?`<details class="lipat" id="formMaterial" ${editMaterialUI?"open":""}>
    <summary>${editMaterialUI?"✏️ Ubah material":"➕ Tambah material baru"}</summary>
    <label>Nama material</label><input id="mtNama" value="${esc(editMaterialUI?.nama||"")}" placeholder="mis. Semen 50 kg">
@@ -2359,20 +2887,41 @@ function vLainnya(){const p=proyek();
    <div class="baris-tombol"><button onclick="simpanMaterialUI()">${editMaterialUI?"Simpan perubahan material":"➕ Tambah material"}</button>
    ${editMaterialUI?'<button class="sekunder" onclick="window._editMaterial=null;render()">Batal ubah</button>':""}</div>
   </details>
-  <h3>Catat stok masuk / keluar</h3>
+  <h3>Catat stok masuk / keluar / hitung ulang (opname)</h3>
   <label>Material</label><select id="stMaterial">${bahanTerdaftar.map(m=>`<option value="${m.id}">${esc(m.nama)}</option>`).join("")}</select>
-  <label>Jenis</label><select id="stJenis"><option value="masuk">Masuk</option><option value="keluar">Keluar/dipakai</option></select>
-  <label>Jumlah</label><input id="stJumlah" type="number" step="any">
-  <button onclick="tambahStok()">➕ Simpan gerakan stok</button>
+  <label>Jenis</label><select id="stJenis">
+   <option value="masuk">Masuk (barang datang)</option>
+   <option value="keluar">Keluar / dipakai</option>
+   <option value="opname">Hitung ulang gudang (opname)</option></select>
+  <label>Jumlah — khusus opname: isi stok fisik hasil hitung gudang</label>
+  <input id="stJumlah" type="number" step="any" min="0">
+  <label>Pemasok / toko (untuk barang masuk)</label>
+  <input id="stPemasok" placeholder="mis. Toko Berkah">
+  <label>Nomor surat jalan</label>
+  <input id="stSuratJalan" placeholder="mis. SJ-2026-001">
+  <label>Harga satuan beli (Rp, untuk riwayat harga)</label>
+  <input id="stHargaSatuan" type="number" min="0">
+  <button class="tombol-besar" onclick="tambahStok()">➕ Simpan gerakan stok</button>
+  <p class="redup">Salah catat? Pakai tombol Batalkan transaksi di riwayat —
+  stok kembali seperti sebelum, catatan tetap tampil berlabel batal.</p>
   <h3>Riwayat gerakan stok</h3>
   ${S.stok.filter(x=>x.proyekId===p.id).slice().sort((a,b)=>String(b.tanggal||"").localeCompare(String(a.tanggal||"")))
     .map(x=>{const m=S.material.find(v=>v.id===x.materialId);return `<div class="kartu-orang">
      <div class="besar">${fmtTanggalID(x.tanggal)} · ${esc(m?.nama||"Material")} ·
-      ${x.jenis==="masuk"?"masuk":"keluar"} <strong>${x.jumlah} ${esc(m?.satuan||"")}</strong></div>
-     <div class="baris-tombol">
+      ${x.jenis==="masuk"?"masuk":x.jenis==="opname"
+        ?`opname: stok fisik ${x.stokFisik??x.jumlah} ${esc(m?.satuan||"")} (selisih ${x.selisih>0?"+":""}${x.selisih??0})`
+        :"keluar"} ${x.jenis==="opname"?"":`<strong>${x.jumlah} ${esc(m?.satuan||"")}</strong>`}
+      ${x.batal?'<span class="badge">BATAL</span>':""}</div>
+     ${x.pemasok||x.suratJalan||x.hargaSatuan?`<div class="besar">
+      ${x.pemasok?`Pemasok: ${esc(x.pemasok)}`:""}
+      ${x.suratJalan?`· Surat jalan: ${esc(x.suratJalan)}`:""}
+      ${x.hargaSatuan?`· Harga: ${rp(x.hargaSatuan)}/${esc(m?.satuan||"")}`:""}</div>`:""}
+     ${x.batal?`<div class="besar">Transaksi dibatalkan${x.batalTanggal?` ${fmtTanggalID(x.batalTanggal)}`:""} — tidak dihitung ke stok.</div>`
+      :`<div class="baris-tombol">
       <button class="sekunder" onclick="editGerakanStokUI('${x.id}')">✏️ Ubah gerakan</button>
+      <button class="sekunder" onclick="batalkanGerakanStokUI('${x.id}')">↩️ Batalkan transaksi</button>
       <button class="bahaya" onclick="hapusGerakanStokUI('${x.id}')">🗑 Hapus gerakan</button>
-     </div></div>`;}).join("")||'<p class="besar">Belum ada gerakan stok.</p>'}`:""}</div>
+     </div>`}</div>`;}).join("")||'<p class="besar">Belum ada gerakan stok.</p>'}`:""}</div>
   <div class="kartu"><h2>Progres, kas & termin</h2>
   <h3>Termin pembayaran</h3>
   ${daftarTermin.length?daftarTermin.map(t=>`<div class="kartu-orang">
@@ -2441,7 +2990,7 @@ function vLainnya(){const p=proyek();
    <input data-harga="${k}" type="number" value="${S.harga[k]??HARGA_AWAL[k]}" ${internal()?"":"disabled"}>
    <p class="redup">Pasar: ${esc(info[2])} · ${esc(info[3])}</p>`;}).join("")}
   ${internal()?'<button onclick="simpanHarga()">Simpan katalog harga Indonesia</button>':""}</div>
-  ${vGaleriFoto()}
+  ${vFotoProgress()}${vGaleriFoto()}
   <div class="kartu"><h2>Data: ekspor / impor / demo</h2>
   <p class="redup">Data tersimpan lokal di HP ini (IndexedDB). Ekspor JSON buat backup/pindah HP. Mode static GitHub Pages — sinkron server menyusul.</p>
   <button class="kecil" onclick="eksporJSON()">⬇️ Ekspor JSON</button>
@@ -2459,14 +3008,39 @@ window.hapusMaterialUI=id=>{const m=S.material.find(x=>x.id===id);if(!m)return;
   if(!confirm(`Hapus material "${m.nama}" dari daftar? Riwayat gerakan stoknya tetap tersimpan.`))return;
   hapusMaterial(id);if(window._editMaterial===id)window._editMaterial=null;
   toast("Material dihapus dari daftar");render();};
-window.tambahStok=()=>{const hasil=tambahGerakanStok({materialId:$("#stMaterial").value,
-   jenis:$("#stJenis").value,jumlah:+$("#stJumlah").value||0});
-  if(!hasil)return toast("Jumlah stok salah atau stok tidak cukup");
-  toast("Gerakan stok tersimpan");render();};
-window.editGerakanStokUI=id=>{const x=S.stok.find(v=>v.id===id);if(!x)return;
-  const jumlah=prompt("Jumlah gerakan stok ini:",x.jumlah);if(jumlah==null)return;
-  const hasil=editGerakanStok(id,{jumlah:+String(jumlah).replace(",",".")||0});
+window.tambahStok=()=>{const jenis=$("#stJenis").value;
+  const jumlah=$("#stJumlah").value===""?null:+$("#stJumlah").value;
+  const hasil=tambahGerakanStok({materialId:$("#stMaterial").value,jenis,
+   jumlah:jumlah??0,stokFisik:jenis==="opname"?jumlah:undefined,
+   pemasok:$("#stPemasok").value,suratJalan:$("#stSuratJalan").value,
+   hargaSatuan:+$("#stHargaSatuan").value||0});
+  if(!hasil)return toast(jenis==="opname"
+    ?"Isi stok fisik hasil hitung gudang (boleh 0)"
+    :"Jumlah stok salah atau stok tidak cukup");
+  toast(hasil.jenis==="opname"
+    ?`Opname tersimpan, selisih ${hasil.selisih>0?"+":""}${hasil.selisih}`
+    :"Gerakan stok tersimpan");render();};
+window.editGerakanStokUI=id=>{const x=S.stok.find(v=>v.id===id);if(!x||x.batal)return;
+  const label=x.jenis==="opname"?"Stok fisik hasil opname:":"Jumlah gerakan stok ini:";
+  const jumlah=prompt(label,x.jenis==="opname"?(x.stokFisik??x.jumlah):x.jumlah);
+  if(jumlah==null)return;
+  const pemasok=prompt("Pemasok / toko (boleh kosong):",x.pemasok||"");
+  if(pemasok==null)return;
+  const suratJalan=prompt("Nomor surat jalan (boleh kosong):",x.suratJalan||"");
+  if(suratJalan==null)return;
+  const hargaSatuan=prompt("Harga satuan beli Rp (0 = kosong):",x.hargaSatuan||0);
+  if(hargaSatuan==null)return;
+  const nilai=+String(jumlah).replace(",",".");
+  const hasil=editGerakanStok(id,{jumlah:nilai,stokFisik:nilai,pemasok,suratJalan,
+    hargaSatuan:+String(hargaSatuan).replace(/[^\d]/g,"")||0});
   toast(hasil?"Gerakan stok diubah":"Tidak bisa: stok jadi minus");render();};
+window.batalkanGerakanStokUI=id=>{const x=S.stok.find(v=>v.id===id);if(!x)return;
+  const m=S.material.find(v=>v.id===x.materialId);
+  if(!confirm(`Batalkan transaksi ${x.jenis} ${x.jumlah} ${m?.satuan||""} ${m?.nama||""}? Stok kembali seperti sebelum transaksi ini, catatan tetap tampil berlabel BATAL.`))return;
+  const hasil=batalkanGerakanStok(id);
+  toast(hasil?"Transaksi dibatalkan, stok kembali seperti sebelum"
+    :"Tidak bisa dibatalkan: stok jadi minus (barang sudah terpakai)");
+  render();};
 window.hapusGerakanStokUI=id=>{if(!confirm("Hapus gerakan stok ini?"))return;
   toast(hapusGerakanStok(id)?"Gerakan stok dihapus"
     :"Tidak bisa dihapus: stok jadi minus");render();};
