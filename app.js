@@ -253,6 +253,8 @@ const TARIF_INFO={plafon:"Rp180–260rb",listrik:"Rp180–280rb",batu:"sipil Rp1
  plumbing:"Rp180–280rb",atap:"spesialis ±Rp180–280rb",las:"spesialis ±Rp180–280rb",
  ac:"spesialis ±Rp180–280rb",kenek:"Rp120–160rb",mandor:"Rp250–400rb"};
 function stateKosong(){return {versi:3,ruangan:[],foto:[],harga:{...HARGA_AWAL},tarifTemplate:{...TARIF_TEMPLATE_AWAL},
+  hargaJasa:HARGA_JASA_AWAL.map(j=>({...j})),skemaTermin:{...SKEMA_TERMIN_AWAL},
+  estimasiCepat:{...ESTIMASI_AWAL},punchList:[],
   belanjaDicek:{},proyek:[],pekerja:[],absen:[],kasbon:[],
   periode:[],rab:[],rap:[],material:[],stok:[],progres:[],kas:[],termin:[],vendor:[],
   dokumen:[],jadwal:[],borongan:[],demo:false};}
@@ -290,6 +292,11 @@ function seedDemo(){ const s=stateKosong(); s.demo=true;
   s.termin.push({id:uid(),proyekId:pid,nama:"Termin 1 (DP 30%)",persen:30,jumlah:75000000,status:"lunas"});
   s.kas.push({id:uid(),proyekId:pid,tanggal:senin,jenis:"masuk",jumlah:75000000,keterangan:"DP demo"});
   s.ruangan=ruanganDemo(pid);
+  s.punchList=[
+   {id:uid(),proyekId:pid,ruangan:"Ruang tamu (demo)",judul:"Cat dinding belang, perlu lapis ulang (demo)",
+    keparahan:"ringan",status:"terbuka",tanggal:senin,fotoDataUrl:""},
+   {id:uid(),proyekId:pid,ruangan:"Kamar (demo)",judul:"Nat keramik belum rapi di sudut (demo)",
+    keparahan:"sedang",status:"dikerjakan",tanggal:senin,fotoDataUrl:""}];
   return s;}
 function ruanganDemo(pid){return [
  {id:uid(),proyekId:pid,nama:"Ruang tamu (demo)",panjang:4,lebar:3,tinggi:3,
@@ -311,9 +318,14 @@ const idb={db:null,
 async function muatState(){ await idb.buka(); const mentah=await idb.get("bangunku-state");
   S=mentah?{...stateKosong(),...JSON.parse(mentah)}:seedDemo();
   S.tarifTemplate={...TARIF_TEMPLATE_AWAL,...(S.tarifTemplate||{})}; S.belanjaDicek=S.belanjaDicek||{};
-  S.ruangan=S.ruangan||[]; S.foto=S.foto||[];
+  S.ruangan=S.ruangan||[]; S.foto=S.foto||[]; S.punchList=S.punchList||[];
+  if(!S.hargaJasa||!S.hargaJasa.length)S.hargaJasa=HARGA_JASA_AWAL.map(j=>({...j}));
+  S.skemaTermin={...SKEMA_TERMIN_AWAL,...(S.skemaTermin||{})};
+  S.estimasiCepat={...ESTIMASI_AWAL,...(S.estimasiCepat||{})};
   S.harga={...HARGA_AWAL,...(S.harga||{})};
   if(S.demo){S.harga={...HARGA_AWAL};S.tarifTemplate={...TARIF_TEMPLATE_AWAL};
+    S.hargaJasa=HARGA_JASA_AWAL.map(j=>({...j}));S.skemaTermin={...SKEMA_TERMIN_AWAL};
+    S.estimasiCepat={...ESTIMASI_AWAL};
     if(!S.ruangan.length&&S.proyek[0])S.ruangan=ruanganDemo(S.proyek[0].id);}
   H=S.harga; proyekAktif=S.proyek[0]?.id||null; simpan(); }
 function simpan(){ H=S.harga; idb.set("bangunku-state",JSON.stringify(S)); }
@@ -445,6 +457,294 @@ function hitungBayarMingguan(proyekId,mingguMulai){
   periode.items.sort((a,b)=>(a.keahlian||"").localeCompare(b.keahlian||"")||a.nama.localeCompare(b.nama));
   S.periode.push(periode);simpan();return periode;}
 
+/* ---------- batch1 video baru: penawaran WA, estimasi cepat,
+   punch-list, laba proyek (ekstraksi mandorinpro/qsservices/conspact/
+   zettbos/kantikontraktor 12 Des 2026) ---------- */
+/* daftar harga jasa terpasang — sekali isi, bisa diubah; keramik Rp185rb/m2
+   contoh video mandorinpro, sisanya ASUMSI patokan awal, ubah sesuai hargamu */
+const HARGA_JASA_AWAL=[
+ {id:"jasa-keramik",nama:"Pasang keramik (jasa + material)",satuan:"m²",harga:185000},
+ {id:"jasa-plafon-gypsum",nama:"Plafon gypsum terpasang",satuan:"m²",harga:150000},
+ {id:"jasa-plafon-pvc",nama:"Plafon PVC terpasang",satuan:"m²",harga:190000},
+ {id:"jasa-cat",nama:"Cat tembok (primer + 2 lapis)",satuan:"m²",harga:70000},
+ {id:"jasa-dinding-hebel",nama:"Dinding hebel + plester + acian",satuan:"m²",harga:250000},
+ {id:"jasa-atap-baja",nama:"Atap baja ringan terpasang",satuan:"m²",harga:275000},
+ {id:"jasa-listrik",nama:"Titik listrik (lampu/stopkontak)",satuan:"titik",harga:250000}];
+const SKEMA_TERMIN_AWAL={dp:30,termin2:25,termin3:25,termin4:15,retensi:5,berlakuHari:14};
+/* harga dasar per m2 ASUMSI kasar Jabodetabek, BUKAN harga AHSP resmi —
+   ubah sesuai daerah/spesifikasi; faktor wilayah IKK bawaan 1,00 Jabodetabek */
+const ESTIMASI_AWAL={standar:4500000,menengah:6000000,premium:8500000,ikk:1};
+const LABEL_SPESIFIKASI={standar:"Standar",menengah:"Menengah",premium:"Premium"};
+
+function hitungPenawaran({nama,satuan,harga,panjang,lebar,skema}){
+  const sk={...SKEMA_TERMIN_AWAL,...(skema||{})};
+  const volume=+(((+panjang||0)*(+lebar||0))).toFixed(2);
+  const total=Math.round(volume*(+harga||0));
+  const tahap=[["DP (uang muka)",sk.dp],["Termin 2",sk.termin2],
+    ["Termin 3",sk.termin3],["Termin 4",sk.termin4],
+    ["Retensi (ditahan s/d masa pemeliharaan selesai)",sk.retensi]];
+  const termin=tahap.map(([n,persen])=>({nama:n,persen:+persen||0,
+    jumlah:Math.round(total*(+persen||0)/100)}));
+  const totalPersen=termin.reduce((t,x)=>t+x.persen,0);
+  return {nama,satuan:satuan||"m²",harga:+harga||0,panjang:+panjang||0,lebar:+lebar||0,
+    volume,total,termin,totalPersen,berlakuHari:+sk.berlakuHari||14,
+    skemaValid:totalPersen===100};}
+function teksPenawaran(h,namaProyek,klien){
+  return `Penawaran harga${namaProyek?` — ${namaProyek}`:""}${klien?`\nUntuk: ${klien}`:""}\n`+
+   `Pekerjaan: ${h.nama}\nUkuran: ${h.panjang} x ${h.lebar} = ${h.volume} ${h.satuan}\n`+
+   `Harga: ${rp(h.harga)}/${h.satuan}\nTotal: ${rp(h.total)}\n`+
+   `Pembayaran bertahap:\n`+
+   h.termin.map(t=>`- ${t.nama} ${t.persen}%: ${rp(t.jumlah)}`).join("\n")+
+   `\nPenawaran berlaku ${h.berlakuHari} hari. Terima kasih.`;}
+
+function hitungEstimasiCepat({luas,lantai,spesifikasi,hargaDasar,ikk,budgetKlien}){
+  const luasTotal=+(((+luas||0)*(+lantai||1))).toFixed(2);
+  const faktor=+ikk||1,dasar=(+hargaDasar||0)*faktor;
+  const aman=Math.round(luasTotal*dasar);
+  const minimum=Math.round(aman*0.85),ideal=Math.round(aman*1.15);
+  const budget=+budgetKlien||0;
+  return {luas:+luas||0,lantai:+lantai||1,luasTotal,spesifikasi:spesifikasi||"standar",
+    hargaDasar:+hargaDasar||0,ikk:faktor,hargaPerM2:Math.round(dasar),
+    minimum,aman,ideal,budgetKlien:budget,
+    realistis:budget<=0||budget>=minimum,
+    kekurangan:budget>0?Math.max(0,minimum-budget):0};}
+
+/* punch-list / defect per ruangan (conspact) */
+const LABEL_KEPARAHAN={ringan:"Ringan",sedang:"Sedang",berat:"Berat"};
+const LABEL_STATUS_PUNCH={terbuka:"Terbuka",dikerjakan:"Sedang dikerjakan",selesai:"Selesai"};
+function tambahPunchList(data,fotoDataUrl=""){
+  const item={id:uid(),proyekId:data.proyekId||proyekAktif,
+    ruangan:(data.ruangan||"").trim()||"Tanpa ruangan",
+    judul:(data.judul||"").trim(),keparahan:LABEL_KEPARAHAN[data.keparahan]?data.keparahan:"ringan",
+    status:LABEL_STATUS_PUNCH[data.status]?data.status:"terbuka",
+    tanggal:data.tanggal||hariIni(),fotoDataUrl:fotoDataUrl||data.fotoDataUrl||""};
+  S.punchList.push(item);simpan();return item;}
+function ubahStatusPunch(id,status){
+  const item=S.punchList.find(x=>x.id===id);
+  if(!item||!LABEL_STATUS_PUNCH[status])return null;
+  item.status=status;simpan();return item;}
+function ringkasanPunch(proyekId,filter="semua"){
+  const semua=S.punchList.filter(x=>x.proyekId===proyekId);
+  const perStatus={terbuka:0,dikerjakan:0,selesai:0},perRuangan={};
+  semua.forEach(x=>{perStatus[x.status]=(perStatus[x.status]||0)+1;
+    const r=perRuangan[x.ruangan]=perRuangan[x.ruangan]||{total:0,belumSelesai:0};
+    r.total++;if(x.status!=="selesai")r.belumSelesai++;});
+  const daftar=semua.filter(x=>filter==="semua"||x.status===filter)
+    .slice().sort((a,b)=>(a.status==="selesai")-(b.status==="selesai")||
+      a.ruangan.localeCompare(b.ruangan));
+  return {total:semua.length,perStatus,perRuangan,daftar,
+    belumSelesai:perStatus.terbuka+perStatus.dikerjakan};}
+
+/* laba proyek sederhana (zettbos) + alarm budget vs prediksi akhir (PFC
+   kantikontraktor). Pemasukan = termin lunas (kalau belum ada, kas masuk).
+   Material = RAP material. Upah = gajian periode terbayar. Pengeluaran
+   lain = RAP alat/transport/operasional + kas keluar kategori "lain".
+   Kas keluar umum/material/upah tidak dihitung lagi biar tidak dobel. */
+function hitungLabaProyek(proyekId){
+  const p=S.proyek.find(x=>x.id===proyekId)||proyek();
+  const terminLunas=S.termin.filter(t=>t.proyekId===proyekId&&t.status==="lunas")
+    .reduce((t,x)=>t+x.jumlah,0);
+  const kasMasuk=S.kas.filter(k=>k.proyekId===proyekId&&k.jenis==="masuk")
+    .reduce((t,k)=>t+k.jumlah,0);
+  const pemasukan=terminLunas||kasMasuk;
+  const rap=S.rap.filter(r=>r.proyekId===proyekId);
+  const material=rap.reduce((t,r)=>t+(r.material||0),0);
+  const rapUpah=rap.reduce((t,r)=>t+(r.upah||0),0);
+  const rapLain=rap.reduce((t,r)=>t+(r.alat||0)+(r.transport||0)+(r.operasional||0),0);
+  const upahTerbayar=S.periode.filter(x=>x.proyekId===proyekId&&x.status==="terbayar")
+    .reduce((t,x)=>t+(x.totalKewajiban||0),0);
+  const kasLain=S.kas.filter(k=>k.proyekId===proyekId&&k.jenis==="keluar"&&k.kategori==="lain")
+    .reduce((t,k)=>t+k.jumlah,0);
+  const pengeluaranLain=rapLain+kasLain;
+  const totalKeluar=material+upahTerbayar+pengeluaranLain;
+  const budgetRAB=bangunRAB(S.rab.filter(r=>r.proyekId===proyekId),
+    p?.overheadPct,p?.profitPct,p?.ppnPct).total;
+  const prediksiAkhir=material+Math.max(rapUpah,upahTerbayar)+pengeluaranLain;
+  return {pemasukan,sumberPemasukan:terminLunas?"termin lunas":"kas masuk",
+    material,upahTerbayar,pengeluaranLain,rapLain,kasLain,rapUpah,
+    totalKeluar,sisa:pemasukan-totalKeluar,budgetRAB,prediksiAkhir,
+    persenTerpakai:budgetRAB?Math.round(totalKeluar/budgetRAB*100):0,
+    alarm:budgetRAB>0&&prediksiAkhir>budgetRAB,
+    selisihBudget:budgetRAB-prediksiAkhir};}
+
+/* ---------- tampilan batch1 ---------- */
+function vPenawaranCepat(){if(peran()==="owner")return "";
+  const sk=S.skemaTermin;
+  return `<div class="kartu"><h2>Penawaran Cepat ke Klien (WhatsApp)</h2>
+  <p class="redup">Pilih pekerjaan, isi ukuran, total langsung keluar.
+  Daftar harga sekali isi — ubah sesuai hargamu di lipatan bawah.</p>
+  <label>Pekerjaan</label><select id="pwJasa" onchange="gantiJasaPenawaran()">
+   ${S.hargaJasa.map(j=>`<option value="${j.id}">${esc(j.nama)} — ${rp(j.harga)}/${esc(j.satuan)}</option>`).join("")}</select>
+  <label>Harga per satuan (Rp, boleh diubah)</label><input id="pwHarga" type="number" value="${S.hargaJasa[0]?.harga||0}">
+  <label>Panjang (m)</label><input id="pwPanjang" type="number" step="any" placeholder="mis. 8">
+  <label>Lebar (m)</label><input id="pwLebar" type="number" step="any" placeholder="mis. 5">
+  <p class="redup">Untuk pekerjaan per titik: panjang = jumlah titik, lebar isi 1.</p>
+  <details class="lipat"><summary>Skema pembayaran bertahap (%)</summary>
+   <label>DP / uang muka (%)</label><input id="pwDp" type="number" value="${sk.dp}">
+   <label>Termin 2 (%)</label><input id="pwT2" type="number" value="${sk.termin2}">
+   <label>Termin 3 (%)</label><input id="pwT3" type="number" value="${sk.termin3}">
+   <label>Termin 4 (%)</label><input id="pwT4" type="number" value="${sk.termin4}">
+   <label>Retensi ditahan (%)</label><input id="pwRetensi" type="number" value="${sk.retensi}">
+   <label>Penawaran berlaku (hari)</label><input id="pwBerlaku" type="number" value="${sk.berlakuHari}">
+   <p class="redup">Bawaan DP 30 / 25 / 25 / 15 / retensi 5, berlaku 14 hari. Total persen harus 100%.</p>
+  </details>
+  <button class="tombol-besar" onclick="hitungPenawaranUI()">Hitung total penawaran</button>
+  <div id="pwHasil"></div>
+  <button class="tombol-besar" onclick="kirimWAPenawaran()">📲 Kirim penawaran via WhatsApp</button>
+  <details class="lipat"><summary>Ubah daftar harga jasa</summary>
+   ${S.hargaJasa.map(j=>`<label>${esc(j.nama)} (Rp/${esc(j.satuan)})</label>
+    <div class="baris-tombol"><input data-jasa-harga="${j.id}" type="number" value="${j.harga}" style="flex:2">
+    <button class="sekunder" onclick="hapusHargaJasa('${j.id}')">Hapus</button></div>`).join("")}
+   <button class="kecil" onclick="simpanHargaJasa()">Simpan daftar harga</button>
+   <label>Pekerjaan baru</label><input id="pwNamaBaru" placeholder="mis. Pasang wallpaper">
+   <label>Satuan</label><select id="pwSatuanBaru"><option>m²</option><option>m</option><option>titik</option><option>unit</option></select>
+   <label>Harga (Rp)</label><input id="pwHargaBaru" type="number">
+   <button class="kecil sekunder" onclick="tambahHargaJasa()">Tambah pekerjaan</button>
+  </details></div>`;}
+function bacaPenawaranUI(){
+  const jasa=S.hargaJasa.find(j=>j.id===$("#pwJasa").value)||S.hargaJasa[0];
+  const skema={dp:+$("#pwDp").value||0,termin2:+$("#pwT2").value||0,
+    termin3:+$("#pwT3").value||0,termin4:+$("#pwT4").value||0,
+    retensi:+$("#pwRetensi").value||0,berlakuHari:+$("#pwBerlaku").value||14};
+  S.skemaTermin=skema;
+  if(jasa)jasa.harga=+$("#pwHarga").value||0;
+  simpan();
+  return hitungPenawaran({nama:jasa?.nama||"Pekerjaan",satuan:jasa?.satuan,
+    harga:+$("#pwHarga").value||0,panjang:+$("#pwPanjang").value||0,
+    lebar:+$("#pwLebar").value||0,skema});}
+window.gantiJasaPenawaran=()=>{const j=S.hargaJasa.find(x=>x.id===$("#pwJasa").value);
+  if(j)$("#pwHarga").value=j.harga;};
+window.hitungPenawaranUI=()=>{const h=bacaPenawaranUI();window._penawaran=h;
+  $("#pwHasil").innerHTML=`<p class="besar">${esc(h.nama)}: ${h.volume} ${esc(h.satuan)} × ${rp(h.harga)}<br>
+   <strong>Total: ${rp(h.total)}</strong></p>
+   ${tabel(["Tahap bayar","Persen","Jumlah"],h.termin.map(t=>
+     `<tr><td>${esc(t.nama)}</td><td>${t.persen}%</td><td class="kanan">${rp(t.jumlah)}</td></tr>`).join(""))}
+   ${h.skemaValid?"":`<p class="peringatan">⚠️ Total persen ${h.totalPersen}%, harus 100%. Betulkan di skema pembayaran.</p>`}`;};
+window.kirimWAPenawaran=()=>{const h=bacaPenawaranUI();window._penawaran=h;
+  if(!h.skemaValid)return toast("Total persen termin harus 100% dulu");
+  if(h.total<=0)return toast("Isi ukuran dan harga dulu");
+  const p=proyek();
+  window.open("https://wa.me/?text="+encodeURIComponent(
+    teksPenawaran(h,p?.nama,p?.klien)),"_blank");};
+window.simpanHargaJasa=()=>{document.querySelectorAll("[data-jasa-harga]").forEach(el=>{
+    const j=S.hargaJasa.find(x=>x.id===el.dataset.jasaHarga);
+    if(j)j.harga=+el.value||0;});
+  simpan();toast("Daftar harga jasa tersimpan");render();};
+window.tambahHargaJasa=()=>{const nama=$("#pwNamaBaru").value.trim();
+  if(!nama)return toast("Isi nama pekerjaan dulu");
+  S.hargaJasa.push({id:uid(),nama,satuan:$("#pwSatuanBaru").value,
+    harga:+$("#pwHargaBaru").value||0});
+  simpan();toast("Pekerjaan ditambah");render();};
+window.hapusHargaJasa=id=>{S.hargaJasa=S.hargaJasa.filter(j=>j.id!==id);
+  simpan();toast("Pekerjaan dihapus dari daftar");render();};
+
+function vEstimasiCepat(){if(peran()==="owner")return "";
+  const e=S.estimasiCepat;
+  return `<div class="kartu"><h2>Estimasi Cepat Tanpa Gambar</h2>
+  <p class="redup">Buat jawab klien yang baru tanya-tanya: luas, lantai, dan
+  spesifikasi saja. Harga dasar per m² di bawah <strong>asumsi kasar</strong>,
+  bukan harga AHSP resmi — ubah sesuai daerah dan pengalamanmu.</p>
+  <label>Luas bangunan per lantai (m²)</label><input id="esLuas" type="number" step="any" placeholder="mis. 100">
+  <label>Jumlah lantai</label><input id="esLantai" type="number" value="1">
+  <label>Spesifikasi</label><select id="esSpek" onchange="gantiSpekEstimasi()">
+   ${Object.keys(LABEL_SPESIFIKASI).map(k=>`<option value="${k}" ${k==="menengah"?"selected":""}>${LABEL_SPESIFIKASI[k]}</option>`).join("")}</select>
+  <label>Harga dasar per m² (Rp, asumsi — boleh diubah)</label><input id="esHarga" type="number" value="${e.menengah}">
+  <label>Faktor wilayah / IKK (Jabodetabek = 1,00)</label><input id="esIkk" type="number" step="0.01" value="${e.ikk}">
+  <label>Budget klien kalau sudah disebut (Rp, boleh kosong)</label><input id="esBudget" type="number" placeholder="mis. 900000000">
+  <button class="tombol-besar" onclick="hitungEstimasiUI()">Hitung estimasi</button>
+  <div id="esHasil"></div></div>`;}
+window.gantiSpekEstimasi=()=>{$("#esHarga").value=S.estimasiCepat[$("#esSpek").value]||0;};
+window.hitungEstimasiUI=()=>{const spek=$("#esSpek").value;
+  const h=hitungEstimasiCepat({luas:+$("#esLuas").value||0,
+    lantai:+$("#esLantai").value||1,spesifikasi:spek,
+    hargaDasar:+$("#esHarga").value||0,ikk:+$("#esIkk").value||1,
+    budgetKlien:+$("#esBudget").value||0});
+  S.estimasiCepat[spek]=h.hargaDasar;S.estimasiCepat.ikk=h.ikk;simpan();
+  window._estimasi=h;
+  $("#esHasil").innerHTML=`<p class="besar">Luas total ${h.luasTotal} m² · ${LABEL_SPESIFIKASI[h.spesifikasi]} ·
+   ${rp(h.hargaPerM2)}/m² (sudah faktor wilayah ${String(h.ikk).replace(".",",")})</p>
+   <div class="grid">
+    <div class="kartu"><div class="label">Skenario minimum</div><div class="angka">${rp(h.minimum)}</div></div>
+    <div class="kartu"><div class="label">Skenario aman</div><div class="angka">${rp(h.aman)}</div></div>
+    <div class="kartu"><div class="label">Skenario ideal</div><div class="angka">${rp(h.ideal)}</div></div>
+   </div>
+   ${h.budgetKlien?h.realistis
+     ?`<p class="besar hijau">Budget klien ${rp(h.budgetKlien)} masih masuk akal dibanding skenario minimum.</p>`
+     :`<p class="peringatan besar">⚠️ Budget klien ${rp(h.budgetKlien)} TIDAK REALISTIS — di bawah skenario minimum,
+       kurang ${rp(h.kekurangan)}. Sampaikan baik-baik sebelum janji apa pun.</p>`:""}
+   <p class="redup">Angka kasar buat bahan obrolan awal, bukan RAB. RAB beneran tetap dari denah + kalkulator per keahlian.</p>`;};
+
+function daftarPunchHTML(filter){
+  const r=ringkasanPunch(proyekAktif,filter);
+  if(!r.daftar.length)return `<p class="redup">Tidak ada temuan pada saringan ini.</p>`;
+  return r.daftar.map(x=>`<div class="kartu-orang">
+   <div class="nama-orang">${esc(x.judul)}</div>
+   <div class="besar">${esc(x.ruangan)} · <span class="badge">${LABEL_KEPARAHAN[x.keparahan]}</span>
+   · ${LABEL_STATUS_PUNCH[x.status]} · ${fmtTanggalID(x.tanggal)}</div>
+   ${x.fotoDataUrl?`<img src="${x.fotoDataUrl}" alt="Foto temuan ${esc(x.judul)}" loading="lazy" style="width:100%;border-radius:12px;margin-top:8px">`:""}
+   ${internal()?`<div class="chip-baris">${Object.keys(LABEL_STATUS_PUNCH).map(st=>
+     `<button class="chip ${x.status===st?"aktif":""}" onclick="setStatusPunch('${x.id}','${st}')">${LABEL_STATUS_PUNCH[st]}</button>`).join("")}</div>
+   <button class="kecil sekunder" onclick="hapusPunch('${x.id}')">Hapus temuan</button>`:""}
+   </div>`).join("");}
+function vPunchList(){const r=ringkasanPunch(proyekAktif);
+  const filter=window._filterPunch||"semua";
+  const namaRuangan=[...new Set(S.ruangan.filter(x=>x.proyekId===proyekAktif).map(x=>x.nama))];
+  return `<div class="kartu" id="kartuPunch"><h2>Temuan / Punch-List per Ruangan</h2>
+  <p class="besar">Belum selesai: <strong>${r.belumSelesai}</strong> dari ${r.total} temuan
+  (terbuka ${r.perStatus.terbuka} · dikerjakan ${r.perStatus.dikerjakan} · selesai ${r.perStatus.selesai})</p>
+  ${Object.keys(r.perRuangan).length?`<p class="redup">${Object.entries(r.perRuangan)
+    .map(([nama,x])=>`${esc(nama)}: ${x.belumSelesai} belum selesai dari ${x.total}`).join(" · ")}</p>`:""}
+  <div class="chip-baris">${[["semua","Semua"],["terbuka","Terbuka"],
+    ["dikerjakan","Dikerjakan"],["selesai","Selesai"]].map(([k,label])=>
+    `<button class="chip ${filter===k?"aktif":""}" onclick="setFilterPunch('${k}')">${label}</button>`).join("")}</div>
+  <div id="punchDaftar">${daftarPunchHTML(filter)}</div>
+  ${internal()?`<details class="lipat"><summary>Tambah temuan baru</summary>
+   <label>Ruangan</label><input id="pcRuangan" list="pcDaftarRuangan" placeholder="mis. Kamar mandi">
+   <datalist id="pcDaftarRuangan">${namaRuangan.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+   <label>Temuannya apa?</label><input id="pcJudul" placeholder="mis. Keramik kopong dekat pintu">
+   <label>Seberapa parah?</label><select id="pcKeparahan">
+    <option value="ringan">Ringan</option><option value="sedang">Sedang</option>
+    <option value="berat">Berat</option></select>
+   <label>📷 Foto temuan (boleh kosong)</label>
+   <input id="pcFoto" type="file" accept="image/*" capture="environment">
+   <button class="tombol-besar" onclick="tambahPunchUI()">Simpan temuan</button>
+  </details>`:'<p class="redup">Owner bisa melihat temuan; yang mencatat dan mengubah status adalah mandor.</p>'}
+  </div>`;}
+window.setFilterPunch=f=>{window._filterPunch=f;
+  const el=$("#kartuPunch");if(el)el.outerHTML=vPunchList();else render();};
+window.setStatusPunch=(id,status)=>{ubahStatusPunch(id,status);
+  toast("Status temuan: "+LABEL_STATUS_PUNCH[status]);render();};
+window.hapusPunch=id=>{S.punchList=S.punchList.filter(x=>x.id!==id);
+  simpan();toast("Temuan dihapus");render();};
+window.tambahPunchUI=async()=>{const judul=$("#pcJudul").value.trim();
+  if(!judul)return toast("Isi dulu temuannya apa");
+  let foto="";
+  const f=$("#pcFoto").files[0];
+  if(f){try{foto=await kompresFoto(f);}catch(e){return toast("Foto gagal diproses: "+e.message);}}
+  tambahPunchList({ruangan:$("#pcRuangan").value,judul,
+    keparahan:$("#pcKeparahan").value},foto);
+  toast("Temuan tersimpan");render();};
+
+function kartuLabaProyek(){const l=hitungLabaProyek(proyekAktif);
+  return `<div class="kartu"><h2>Laba Proyek (internal, owner tidak lihat)</h2>
+  ${tabel(["Pos","Jumlah"],[
+   ["Pemasukan ("+l.sumberPemasukan+")",l.pemasukan],
+   ["Material (RAP)",-l.material],
+   ["Upah gajian sudah dibayar",-l.upahTerbayar],
+   ["Pengeluaran lain (alat/transport/operasional + kas lain)",-l.pengeluaranLain],
+   ["Sisa / laba sementara",l.sisa]].map(([n,v])=>
+   `<tr><td>${esc(n)}</td><td class="kanan ${v<0?"merah":""}">${rp(v)}</td></tr>`).join(""))}
+  <p class="besar">Budget RAB ${rp(l.budgetRAB)} · sudah keluar ${rp(l.totalKeluar)}
+  (${l.persenTerpakai}% budget) · prediksi akhir ${rp(l.prediksiAkhir)}</p>
+  ${l.alarm?`<p class="peringatan besar">⚠️ ALARM: prediksi akhir melewati budget RAB sebesar ${rp(-l.selisihBudget)}.
+   Cek RAP dan pengeluaran sebelum lanjut belanja.</p>`
+   :l.budgetRAB?`<p class="besar hijau">Prediksi akhir masih di dalam budget RAB, sisa ruang ${rp(l.selisihBudget)}.</p>`
+   :`<p class="redup">Belum ada RAB, alarm budget belum bisa dihitung.</p>`}
+  <p class="redup">Kas keluar kategori umum/material/upah tidak dihitung lagi di sini
+  biar tidak dobel dengan RAP dan gajian. Tandai kas sebagai "pengeluaran lain"
+  kalau mau masuk hitungan laba.</p></div>`;}
+
+
 /* ---------- tampilan ---------- */
 function pilihanProyek(){return `<label>Proyek aktif</label><select id="selProyek">
   ${S.proyek.map(p=>`<option value="${p.id}" ${p.id===proyekAktif?"selected":""}>${esc(p.nama)}</option>`).join("")}</select>`;}
@@ -465,6 +765,11 @@ function vDashboard(){const p=proyek();if(!p)return `<h1>Belum ada proyek</h1>${
    ${internal()?`<div class="kartu"><div class="label">Gajian terakhir dihitung</div><div class="angka">${periodeTerakhir?rp(periodeTerakhir.totalKewajiban):"-"}</div>
    <div class="redup">${periodeTerakhir?`minggu ${periodeTerakhir.mingguMulai} · bayar ${periodeTerakhir.tanggalBayar}`:"belum ada"}</div></div>`:""}
    <div class="kartu"><div class="label">Pekerja terdaftar</div><div class="angka">${S.pekerja.filter(pekerjaAktif).length} orang</div></div>
+   ${internal()?(()=>{const l=hitungLabaProyek(p.id);return `<div class="kartu"><div class="label">Sisa / laba proyek (internal)</div>
+   <div class="angka ${l.sisa>=0?"hijau":"merah"}">${rp(l.sisa)}</div>
+   <div class="redup">Masuk ${rp(l.pemasukan)} · keluar ${rp(l.totalKeluar)}${l.alarm?' · <span class="merah">⚠️ prediksi akhir melewati budget RAB</span>':""}</div></div>`;})():""}
+   <div class="kartu"><div class="label">Temuan belum selesai (punch-list)</div><div class="angka">${ringkasanPunch(p.id).belumSelesai} temuan</div>
+   <div class="redup">Lihat & catat di menu Lainnya</div></div>
   </div>
   <h2>Progres terakhir</h2>${S.progres.filter(x=>x.proyekId===p.id).slice(-5).reverse()
     .map(x=>`<div class="kartu"><strong>${esc(x.item)}</strong> — ${x.persen}%<div class="redup">${x.tanggal} · ${esc(x.cuaca||"")} ${esc(x.kendala||"")}</div></div>`).join("")||'<p class="redup">Belum ada progres.</p>'}
@@ -806,7 +1111,7 @@ function vKalkulator(){const [jenisPeran,keahlian]=peran().split(":");
    <div id="klHasil">${hasilKalkulator?tabelHasilKalkulator(hasilKalkulator):""}</div></div>
   <p class="redup">Harga dari Katalog Harga Indonesia (menu Lainnya): patokan tengah riset pasar Indonesia
   (Jabodetabek, 12 Des 2026), rentang + sumber tampil di sana — ubah sesuai tokomu.</p>
-  ${vDenah()}${vKonverter()}`;}
+  ${vPenawaranCepat()}${vEstimasiCepat()}${vDenah()}${vKonverter()}`;}
 function tabelHasilKalkulator(h){return `<h2>${esc(h.pekerjaan)} — ${h.volume} ${h.satuan}</h2>
   ${tabel(["Bahan","Teoritis","Beli kemasan","Biaya","Rumus"],h.bahan.map(b=>
    `<tr><td>${esc(b[0])}</td><td>${b[5]!=null?`${(+b[5]).toLocaleString("id-ID",{maximumFractionDigits:2})} ${esc(b[6]||b[2])}`:"-"}</td><td>${b[1]} ${esc(b[2])}</td><td class="kanan">${rp(b[3])}</td><td class="redup">${esc(b[4])}</td></tr>`).join(""))}
@@ -1181,7 +1486,13 @@ function vLainnya(){const p=proyek();
   <label>Cuaca/kendala</label><input id="pgCatatan"><button class="kecil" onclick="tambahProgres()">Simpan progres</button>
   <label>Kas: jenis</label><select id="ksJenis"><option value="masuk">Masuk</option><option value="keluar">Keluar</option></select>
   <label>Jumlah kas (Rp)</label><input id="ksJumlah" type="number"><label>Keterangan</label><input id="ksKet">
+  <label>Kas keluar ini untuk apa?</label><select id="ksKategori">
+   <option value="umum">Umum (tidak masuk hitung laba)</option>
+   <option value="lain">Pengeluaran lain proyek (masuk hitung laba)</option>
+   <option value="material">Material (sudah di RAP, tidak dihitung dobel)</option>
+   <option value="upah">Upah (sudah di gajian, tidak dihitung dobel)</option></select>
   <button class="kecil sekunder" onclick="tambahKas()">Simpan kas</button>`:""}</div>
+  ${internal()?kartuLabaProyek():""}${vPunchList()}
   <div class="kartu"><h2>Tarif template per keahlian (Rp/hari)</h2>
   <p class="redup">Default saat tambah pekerja; tarif per orang tetap bisa beda (override).
   Nilai awal patokan tengah upah Indonesia — Jabodetabek, riset 12 Des 2026, Rupiah/hari.</p>
@@ -1213,7 +1524,8 @@ window.tambahProgres=()=>{S.progres.push({id:uid(),proyekId:proyekAktif,tanggal:
   item:$("#pgItem").value,persen:+$("#pgPersen").value||0,cuaca:$("#pgCatatan").value,kendala:"",foto:[]});
   simpan();toast("Progres tersimpan");render();};
 window.tambahKas=()=>{S.kas.push({id:uid(),proyekId:proyekAktif,tanggal:hariIni(),jenis:$("#ksJenis").value,
-  jumlah:+$("#ksJumlah").value||0,keterangan:$("#ksKet").value});simpan();toast("Kas tersimpan");render();};
+  jumlah:+$("#ksJumlah").value||0,keterangan:$("#ksKet").value,
+  kategori:$("#ksKategori")?.value||"umum"});simpan();toast("Kas tersimpan");render();};
 window.simpanTarifTemplate=()=>{document.querySelectorAll("[data-tarif]").forEach(el=>S.tarifTemplate[el.dataset.tarif]=+el.value||0);
   simpan();toast("Tarif template tersimpan");};
 window.simpanHarga=()=>{document.querySelectorAll("[data-harga]").forEach(el=>S.harga[el.dataset.harga]=+el.value||0);
