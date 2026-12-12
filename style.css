@@ -44,3 +44,20 @@ details.lipat{margin-top:14px;border-top:1px solid var(--garis);padding-top:6px}
 details.lipat summary{min-height:56px;display:flex;align-items:center;font-size:18px;font-weight:700;cursor:pointer;padding:8px 2px}
 .riwayat-kartu{display:flex;justify-content:space-between;gap:12px;padding:12px 2px;border-bottom:1px solid var(--garis)}
 .riwayat-angka{text-align:right;font-size:17px;white-space:nowrap}
+
+/* Kurva S batang sederhana */
+.kurva-baris{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:16px}
+.kurva-label{flex:0 0 92px;font-weight:600}
+.kurva-jalur{flex:1;height:26px;background:#e8eef4;border-radius:999px;overflow:hidden}
+.kurva-isi{display:block;height:100%;border-radius:999px}
+.kurva-isi.rencana{background:#64748b}.kurva-isi.nyata{background:var(--hijau)}
+
+/* laporan cetak / PDF */
+#areaCetak{display:none}
+@media print{
+ body{padding-bottom:0;background:#fff}
+ .topbar,.tabbar,#toast,main{display:none!important}
+ #areaCetak{display:block;padding:16px;color:#000}
+ #areaCetak h1{font-size:20px}#areaCetak h2{font-size:16px;margin-top:18px}
+ #areaCetak table{font-size:13px}
+}
